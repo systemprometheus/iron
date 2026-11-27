@@ -290,6 +290,28 @@ select.winp{font-family:var(--body);font-weight:500;font-size:15px;padding:0 12p
 .modalsheet .winp{background:var(--s2)}
 .modalh{font-size:18px;font-weight:600;margin-bottom:14px}
 #vbadge{text-align:center;font-size:12px;color:var(--tx3);padding:0 0 26px}
+.nowline{margin:10px 0 0;padding:11px 14px;border-radius:var(--r-ctl);background:rgba(255,75,62,.1);font-size:14px;line-height:1.45;color:var(--tx)}
+.nowline b{display:block;font-size:12px;font-weight:600;color:var(--red-s);margin-bottom:2px}
+.vidbox{margin:14px 0 4px;padding:14px 16px 13px;border-radius:var(--r-card);background:var(--s1)}
+.vidh{font-size:13px;font-weight:600;color:var(--tx2);margin-bottom:10px}
+.vidrow{display:flex;gap:8px}
+.vidbtn{flex:1;text-align:center;text-decoration:none;font-size:15px;font-weight:600;color:var(--tx);background:var(--s2);border-radius:999px;padding:13px 10px}
+.vidbtn:active{background:var(--s3)}
+.vidalt{margin-top:10px;font-size:13px;color:var(--tx3)}
+.vidlnk{color:var(--tx2);text-decoration:underline;text-underline-offset:2px}
+.cues.adv li::before{background:var(--blue)}
+.seclrow{display:flex;align-items:center;justify-content:space-between}
+.secbtn{font-size:13px;font-weight:500;color:var(--tx);background:var(--s1);border-radius:999px;padding:7px 13px}
+.secbtn:active{background:var(--s2)}
+.tc-alt{display:block;width:100%;margin-top:12px;padding:13px;border-radius:999px;background:rgba(255,255,255,.07);color:var(--tx);font-size:14.5px;font-weight:500}
+.swaplist{display:flex;flex-direction:column;border-radius:var(--r-card);background:var(--s2);overflow:hidden;margin-bottom:6px}
+.swaprow{display:grid;grid-template-columns:54px 1fr;align-items:center;gap:6px;width:100%;padding:13px 16px;text-align:left}
+.swaprow + .swaprow{border-top:1px solid var(--hair)}
+.swaprow .dnum{font-family:var(--disp);font-weight:800;font-size:22px;text-transform:uppercase;color:var(--tx2)}
+.swaprow .dtitle{font-size:15px;font-weight:500}
+.swaprow.today .dnum{color:var(--red)}
+.swaprow.sel{background:var(--red)}
+.swaprow.sel .dnum,.swaprow.sel .dtitle{color:#fff}
 .sub2{font-size:.58em;position:relative;top:.06em;margin-left:.02em}
 </style>
 </head>
@@ -303,7 +325,7 @@ select.winp{font-family:var(--body);font-weight:500;font-size:15px;padding:0 12p
 
 <section class="wrap">
   <div id="todaycard"></div>
-  <div class="seclabel">This week</div>
+  <div class="seclabel seclrow">This week <button class="secbtn" onclick="openSwap()">Move days</button></div>
   <div id="weekstrip" class="weekstrip"></div>
   <div class="seclabel">Consistency</div>
   <section class="heat" id="heat"></section>
@@ -367,750 +389,28 @@ select.winp{font-family:var(--body);font-weight:500;font-size:15px;padding:0 12p
 <div id="toast"></div>
 
 <script>
-const APP_VERSION='v4.0 \u00b7 2026-11-16';
-/* =========================================================
-   CHALKBOARD FIGURE ENGINE
-   Skeletal stick figure, forward kinematics, keyframe lerp
-   ========================================================= */
-const RD = Math.PI/180;
-const SEG = {T:42, UA:20, FA:20, TH:27, SH:27, HEAD:8.5};
-const GY = 200; // ground line y
-const CW = 340, CH = 232;
-
-function dirv(a){ return [Math.sin(a*RD), Math.cos(a*RD)]; }
-
-function P(o){
-  return Object.assign({px:160,py:146,torso:0,la:0,le:0,ra:0,re:0,lh:0,lk:0,rh:0,rk:0}, o);
+const APP_VERSION='v6.1 \u00b7 2026-11-27';
+/* form videos: one search per creator, scoped to that creator's channel */
+const FA_OF={"Backward Sled Drag": "sledDrag", "Single-Leg Leg Press": "slpress", "Lying / Seated Ham Curl": "hamcurl", "Single-Leg Calf Raise": "calf1", "Calf Raise (machine)": "calf", "Hip Thrust": "hipthrust", "Hip Machine — push apart (abductor)": "abductor", "Hip Machine — squeeze together (adductor)": "adductor", "VO₂max Sled Shuttle": "sledPush", "Lat Pulldown or Pull-ups": "latpull", "Machine / Chest-Supported Row": "row", "Cable Face Pull": "facepull", "Lateral Raise (light)": "latraiseM", "Biceps Curls": "hammercurl", "Incline DB Curl": "inclinecurl", "Ab Crunch Machine": "abmachine", "Cable Crunch": "cablecrunch", "Easy Cardio Mix": "walk", "Neck Curls": "neck", "Machine Chest Press": "chestpress", "Incline DB Press": "inclinepress", "Machine Lateral Raise": "latraiseM", "Dips": "dips", "Overhead Cable Triceps Extension": "ohtriceps", "Lat Pulldown (Thu top-up)": "latpull", "Farmer’s Walk": "farmer", "Single-Leg Balance": "balance", "Leg Press (two-leg)": "legpress", "Sled Combo Rounds": "sledPush", "Seated Leg Curl": "hamcurl1", "Suitcase Carry": "suitcase", "Hanging Leg Raises": "hangraise", "Side Plank": "sideplank", "Battle Ropes Finisher": "ropes", "Push-ups": "pushup", "One-Arm DB Row": "onearmrow", "DB Lateral Raise": "latraise", "DB Curls": "hammercurl", "DB Romanian Deadlift": "rdl", "Reverse Crunch": "revcrunch", "Glute Bridge Hold": "bridge", "Shadowboxing (cardio rounds)": "box", "Shadowboxing (VO2 rounds)": "box", "Shadowboxing (finisher rounds)": "box", "Continuous Easy Mix": "walk", "Hip Flexor / Couch Stretch": "couch", "Back Extension (hip hinge)": "backext", "Step-Downs (physio OK first)": "stepdown", "Heavy Bag (hands only, physio OK first)": "bag", "Pull-ups (neutral grip)": "pullup", "Pull-ups (neutral, top-up)": "pullup", "Cable Chest Press": "cablepress", "Cable Lateral Raise": "latraiseC", "Rope Hammer Curl": "cablecurl", "Cable Pull-Through": "pullthrough", "Single-Leg Glute Bridge": "bridge1", "Single-Leg Balance (eyes closed)": "balance", "Incline Walk / Elliptical": "walk"};
+const ADV={"sledDrag": [["Keep constant tension on the straps: never jerk the sled from slack", "Finish every step by straightening the knee: that last part of the push is the quad work", "Shorter steps load the quads more than long ones; keep the torso angle fixed"], ["Leaning so far back that you hang on the straps", "Twisting or stepping sideways on the injured side", "Staying on the toes the whole time"]], "sledPush": [["Arms locked long, so leg force goes straight into the sled", "Head, hips and heels in one line, about 45° to the floor", "Drive the knee forward, then push the ground behind you; feet land under the hips"], ["Hips high with a rounded back", "Bent arms absorbing the push", "Long reaching steps, or pushing off the toes only"]], "slpress": [["Pull yourself into the seat with the handles so the pelvis cannot roll off the pad", "Push the plate away over 2 s; never snap the knee straight", "Knee stays in line with the second toe: film it once from the front to check"], ["Hips lifting or the lower back rounding at the bottom", "Knee caving inward", "Heel lifting off the plate", "Locking the knee hard at the top"]], "legpress": [["The injured leg sets the limit: end the set when it would start to lag", "Same depth every rep: pick a seat notch and keep it", "Even pressure: imagine a scale under each foot reading the same"], ["The healthy leg doing more of the work", "Bouncing out of the bottom", "Sets of 15 or more, or going above the cap"]], "hamcurl": [["Pad just above the heel, thigh pad snug so the hips cannot lift", "Pull the toes toward the shins during the curl", "Lean the torso slightly forward: the hamstrings work at a longer length, which builds more muscle"], ["Hips lifting off the seat", "Letting the weight snap back", "Pulling into a painful deep bend"]], "hamcurl1": [["The free leg stays relaxed and still", "Match the injured side's reps on the healthy side, never more", "Slow the return to 3–4 s: the single-leg lowering is where the strength gap closes"], ["Twisting the hips to help", "Starting the rep with the other leg", "Pulling into pain"]], "calf": [["Pause 1 s at the top and 1 s in the stretch: it removes the bounce from the Achilles", "Press through the big-toe side of the foot; the ankle does not roll outward", "Knees straight but not locked"], ["Bouncing", "Half range to move more weight", "Bending the knees to cheat the top"]], "calf1": [["Fingertip support only: do not pull yourself up", "Same height and same reps on both legs; the injured side decides", "Press through the big toe, pause 1 s at the top"], ["Hips shifting sideways over the working leg", "More reps on the healthy side", "Bouncing out of the stretch"]], "hipthrust": [["At the top: ribs down, belt buckle toward the chin (pelvis tucked)", "Place the feet so the shins are vertical at lockout; toes slightly out", "Eyes on the knees the whole time so the spine moves as one piece"], ["Arching the lower back to gain height", "Pushing through the toes", "Dropping fast and bouncing off the floor"]], "bridge": [["Ribs down first, then lift", "Pull the heels gently toward the hips without moving them: the hamstrings switch on", "Harder: a dumbbell on the hips, or one leg"], ["Lower-back arch", "Hips sagging as the hold goes on", "Holding the breath"]], "bridge1": [["Hands on the hip bones to check they stay level", "Drive through the heel of the working foot", "The free leg stays in line with the working thigh"], ["Pelvis dropping on the free side", "Lifting with the lower back", "Rushing the lowering"]], "latpull": [["Start each rep by pulling the shoulder blades down, then bend the elbows", "Think 'elbows into the back pockets'; the hands are only hooks", "Stay tall with a small lean back; the bar passes the face to the collarbone"], ["Leaning far back and turning it into a row", "Pulling behind the neck", "Shrugging at the top or cutting the stretch short"]], "pullup": [["Begin from a full hang, set the shoulder blades down, then bend the elbows", "Slight hollow body: ribs down, legs a little in front, no swing", "Own the lowering: 2–3 s every rep, and stop 1–2 reps before failure"], ["Half reps: no full hang, or the chin not clearing the bar", "Kicking or swinging", "Shoulders shrugged to the ears at the bottom"]], "row": [["Chest stays glued to the pad: if it lifts, the weight is too heavy", "Pull to the lower ribs and hold the squeeze 1 s", "Let the shoulder blades spread fully on the reach"], ["Leaning back to finish the rep", "Shrugging", "Bending the wrists to curl the handles"]], "onearmrow": [["Move the elbow in an arc toward the hip pocket, not straight up", "Let the shoulder blade glide forward at the bottom for a full stretch", "Hips and shoulders stay square to the floor"], ["Rotating the torso to heave the weight", "Elbow flared, pulling with the biceps", "Rounded lower back"]], "facepull": [["Finish with the knuckles pointing at the ceiling: that outward rotation is the point", "Pull the rope apart, not just back", "Pause 1 s at the face; light weight, strict reps"], ["Elbows dropping below the shoulders", "Leaning back and using body weight", "Too heavy: it turns into a row"]], "hammercurl": [["Squeeze the handle hard; the wrist stays in line with the forearm", "Stop just short of the shoulder so the tension stays on", "Last set: 3–4 s lowering"], ["Elbows drifting forward", "Swinging from the hips", "Wrist bending back (irritates the elbow)"]], "cablecurl": [["Stand a step back so the cable pulls slightly forward at the bottom: tension through the whole range", "Spread the rope ends at the top", "Elbows stay just in front of the ribs and do not move"], ["Elbows drifting forward", "Leaning back", "Wrist bending back (irritates the elbow)"]], "inclinecurl": [["Shoulder blades pinned back on the bench: the shoulders must not roll forward", "Start every rep from a dead-straight arm", "Turn the palms up only as far as the elbow tolerates"], ["Elbows swinging forward", "Going heavy and losing the stretch", "Head lifting off the pad"]], "ohtriceps": [["Elbows point forward and stay narrow; only the forearms move", "Sink into the stretch for 1 s behind the head", "Ribs down, braced like a plank, so the lower back stays neutral"], ["Elbows flaring out", "Arching the lower back", "Cutting the stretch short"]], "dips": [["Set the shoulders down and back before you bend; keep them away from the ears", "Slight forward lean, elbows about 45° out: chest and triceps share the work", "Stop when the upper arms are parallel to the floor; deeper adds shoulder strain, not muscle"], ["Shoulders rolling forward at the bottom", "Dropping fast", "Half lockouts at the top"]], "chestpress": [["Seat height so the handles line up with mid-chest", "Shoulder blades back and down against the pad for the whole set", "Elbows about 45° below shoulder line, wrists stacked over elbows"], ["Shoulders rolling forward at lockout", "Elbows flared to 90°", "Bouncing the stack"]], "inclinepress": [["Feet planted, slight arch, shoulder blades squeezed into the bench", "Lower until the dumbbells are level with the chest, forearms vertical", "Press in a slight arc so the dumbbells finish over the shoulders, not the face"], ["Bench too steep (it becomes a shoulder press)", "Elbows flared to 90°", "Clanging the dumbbells together at the top"]], "pushup": [["Screw the hands into the floor: the elbows end about 45° from the body", "Squeeze glutes and abs so hips and chest rise together", "At the top, push the floor away until the shoulder blades spread"], ["Hips sagging or piking", "Head dropping forward", "Half reps"]], "cablepress": [["Staggered stance, ribs down: the cables must not pull you backward", "Hands finish in front of the breastbone, slightly together", "Elbows travel just below shoulder height"], ["Shrugging", "Leaning far forward to cheat", "Hands going behind the shoulders on the return"]], "rdl": [["Push the hips back as if closing a door with them; the dumbbells follow the legs", "Lats tight, as if squeezing oranges in the armpits: it keeps the weights close", "Stop the moment the hips stop moving back; going lower is only spine bending"], ["Knees bending more as you descend (it turns into a squat)", "Rounding the lower back", "Looking up and cranking the neck"]], "pullthrough": [["Step far enough forward that the cable still has tension at the bottom", "Arms are ropes: all the movement is the hips", "Finish tall with the glutes squeezed, without leaning back"], ["Squatting it", "Pulling with the arms", "Overarching at the top"]], "backext": [["Pad just below the hip bones so you can hinge freely", "Glute-biased version: toes turned out, upper back slightly rounded, squeeze the glutes to rise", "Stop at a straight line and hold 1 s"], ["Hyperextending at the top", "Jerking up with momentum", "Pad too high, blocking the hinge"]], "abmachine": [["Exhale fully as you crunch: the ribs come down further", "Shorten the distance between ribs and pelvis; the handles only come along", "Do not let the stack touch down between reps"], ["Pulling with the arms", "Hinging at the hips with a flat back", "Too heavy, tiny range"]], "cablecrunch": [["Fix the hip angle; only the spine curls", "Round one vertebra at a time, elbows aiming for the knees", "Hold the bottom 1 s with the air out"], ["Sitting back onto the heels", "Pulling the rope with the arms", "Pulling on the neck"]], "revcrunch": [["Flatten the lower back first, then roll the pelvis up", "Lift the tailbone only a few centimetres: small and strict", "Lower until the tailbone touches; the legs stay bent"], ["Swinging the legs", "Kicking toward the ceiling", "Lower back arching at the bottom"]], "hangraise": [["Start with active shoulders: shoulder blades pulled slightly down", "Tilt the pelvis back first; the legs follow", "Bent knees are fine: strict beats straight"], ["Swinging", "Lifting only the thighs with no pelvis tilt (hip flexors, not abs)", "Dropping the legs"]], "sideplank": [["Push the floor away with the forearm: the shoulder stays away from the ear", "Hips forward: squeeze the glutes as if standing tall", "Harder: raise the top leg"], ["Hips sagging or piking back", "Chest rolling toward the floor", "Holding the breath"]], "neck": [["Small range and slow: 2 s each way", "Tongue on the roof of the mouth, jaw relaxed", "Stop at the first sign of tingling or pain"], ["Jerking", "Adding weight early", "Shrugging the shoulders to help"]], "farmer": [["Crush the handles and pull the shoulder blades toward the back pockets", "Ribs down; walk as if balancing a book on the head", "Set the weights down under control at the turn"], ["Shoulders rounding forward", "Leaning back", "Long, slow steps"]], "walk": [["Steer by heart rate, not speed", "Nasal breathing is a good speed limit", "On a treadmill raise the incline before the speed, and do not hold the rails"], ["Drifting above the zone", "Holding the handrails", "Skipping it on tired days: go easier instead"]], "balance": [["Tripod foot: big toe, little toe and heel all pressing", "Knee soft and in line with the second toe", "Progress: head turns, then eyes closed, then a folded towel"], ["Locked knee", "Hip dropping on the free side", "Toes clawing the floor"]], "ropes": [["Power comes from the hips and trunk; the arms stay loose", "Hold the half-squat: the knees do not bounce", "Keep the waves reaching the anchor for the whole 30 s"], ["Standing up tall", "Shrugging and pulling with the neck", "Waves dying halfway through"]], "box": [["Exhale sharply on every punch", "The hand returns to the cheek faster than it went out", "Rotate through hips and trunk while the feet stay flat"], ["Pivoting on a planted foot", "Hopping", "Dropping the guard"]], "bag": [["Hit and return: do not push the bag", "Stand where the arm is almost straight on impact", "Wrist straight, land on the first two knuckles"], ["Pivoting hard on the planted foot", "Kicks or knees before clearance", "Leaning onto the bag"]], "stepdown": [["Sit the hips back slightly; the knee tracks over the second toe", "Tap the heel without putting weight on it", "Hands on the hip bones to check they stay level"], ["Knee collapsing inward", "Dropping the last few centimetres", "Pushing off the floor foot"]], "couch": [["Tuck the tailbone under first: the stretch moves to the front of the hip", "Squeeze the glute of the back leg for the whole hold", "Stay tall; do not lean forward to escape the stretch"], ["Arching the lower back", "Forcing a painful knee bend: move the knee away from the wall instead", "Bouncing"]], "latraise": [["Raise slightly in front of the body (20–30°), thumbs level with the little fingers", "Push the hands out toward the walls, not up", "Stop when the elbows reach shoulder height"], ["Swinging", "Shrugging", "Hands higher than the elbows"]], "latraiseM": [["Seat height so the shoulder lines up with the machine pivot", "Push through the elbows; the hands stay relaxed", "Pause 1 s at the top on the last reps"], ["Shrugging", "Leaning away from the pad", "Letting the stack drop"]], "latraiseC": [["The cable keeps tension from the first centimetre: start with the hand in front of the far thigh", "Hold the column and lean slightly away", "Elbow leads, wrist stays below it"], ["Twisting the torso", "Shrugging", "Using momentum"]], "abductor": [["Lean forward slightly from the hips to hit the upper glute", "Push with the outside of the knees; feet relaxed", "Control the return: the pads never slam"], ["Lower back arching off the pad", "Bouncing", "Short range with a heavy stack"]], "adductor": [["Start from a comfortable stretch, not the maximum", "Squeeze 1 s with the knees together", "Add reps before weight"], ["Dropping into the stretch fast", "Rocking the torso", "Pulling with the feet"]], "suitcase": [["Brace as if someone were about to push you sideways", "Free hand on the opposite ribs to feel them stay down", "Walk a straight line and grip hard"], ["Leaning away from the weight", "Shrugging the loaded shoulder", "Resting the weight against the thigh"]]};
+const VQ={"Backward Sled Drag": "sled drag", "Single-Leg Leg Press": "single leg press", "Lying / Seated Ham Curl": "seated leg curl", "Single-Leg Calf Raise": "calf raise", "Calf Raise (machine)": "calf raise", "Hip Thrust": "hip thrust", "Hip Machine — push apart (abductor)": "hip abduction", "Hip Machine — squeeze together (adductor)": "hip adduction", "VO₂max Sled Shuttle": "sled push", "Lat Pulldown or Pull-ups": "lat pulldown", "Machine / Chest-Supported Row": "chest supported row", "Cable Face Pull": "face pull", "Lateral Raise (light)": "machine lateral raise", "Biceps Curls": "hammer curl", "Incline DB Curl": "incline curl", "Ab Crunch Machine": "ab crunch machine", "Cable Crunch": "cable crunch", "Easy Cardio Mix": "zone 2 cardio", "Neck Curls": "neck training", "Machine Chest Press": "machine chest press", "Incline DB Press": "incline dumbbell press", "Machine Lateral Raise": "machine lateral raise", "Dips": "dips", "Overhead Cable Triceps Extension": "overhead tricep extension", "Lat Pulldown (Thu top-up)": "lat pulldown", "Farmer’s Walk": "farmers walk", "Single-Leg Balance": "single leg balance", "Leg Press (two-leg)": "leg press", "Sled Combo Rounds": "sled push", "Seated Leg Curl": "seated leg curl", "Suitcase Carry": "suitcase carry", "Hanging Leg Raises": "hanging leg raise", "Side Plank": "side plank", "Battle Ropes Finisher": "battle ropes", "Push-ups": "push up", "One-Arm DB Row": "dumbbell row", "DB Lateral Raise": "lateral raise", "DB Curls": "hammer curl", "DB Romanian Deadlift": "romanian deadlift", "Reverse Crunch": "reverse crunch", "Glute Bridge Hold": "glute bridge", "Shadowboxing (cardio rounds)": "shadow boxing", "Shadowboxing (VO2 rounds)": "shadow boxing", "Shadowboxing (finisher rounds)": "shadow boxing", "Continuous Easy Mix": "zone 2 cardio", "Hip Flexor / Couch Stretch": "couch stretch", "Back Extension (hip hinge)": "back extension", "Step-Downs (physio OK first)": "step down", "Heavy Bag (hands only, physio OK first)": "heavy bag", "Pull-ups (neutral grip)": "pull up", "Pull-ups (neutral, top-up)": "pull up", "Cable Chest Press": "cable chest press", "Cable Lateral Raise": "cable lateral raise", "Rope Hammer Curl": "rope hammer curl", "Cable Pull-Through": "cable pull through", "Single-Leg Glute Bridge": "single leg glute bridge", "Single-Leg Balance (eyes closed)": "single leg balance", "Incline Walk / Elliptical": "incline walking"};
+Object.assign(FA_OF,{"Knee Prep Circuit": "kneeprep", "Leg Extension (90°–45°)": "legext", "Romanian Deadlift (barbell)": "rdl", "Split Squat": "splitsquat", "Assisted Deep Split Squat": "splitsquat", "Nordic Curl (assisted)": "nordic", "Glute Machine (single-leg)": "glutemachine", "Seated Calf Raise": "calf", "Captain’s Chair Leg Raise": "captain", "Bayesian Cable Curl": "bayesian", "Single-Leg DB Romanian Deadlift": "slrdl", "Trap-Bar Farmer’s Walk": "farmer"}); Object.assign(ADV,{"kneeprep": [["Tibialis raise harder: heels further out, then one leg, then seated with a dumbbell between the feet", "Patrick step: raise the step height before adding reps", "Band walk: band at the ankles is harder than above the knees"], ["Rushing: these are control drills, not a warm-up jog", "Doing them after the heavy leg work instead of before"]], "legext": [["Pull the toes toward the shin as you lift: the quad works harder", "Compare sides: the same weight and reps on both legs is the goal", "Add weight only when the 1 s hold at the top of the range is solid"], ["Going to full lockout under load", "Swinging the lower leg", "More reps on the healthy side"]], "splitsquat": [["Think of an elevator, not an escalator: straight down, straight up", "About 80% of the weight on the front foot", "Pause 1 s at the bottom to remove the bounce"], ["Back knee slamming the floor", "Torso folding forward", "Narrow stance, as if on a tightrope"]], "nordic": [["Squeeze the glutes so the hips stay forward", "Count the seconds: beating last week by 1 s is progress", "Do them after the curls, never before heavy pressing or sled work"], ["Chasing reps: five slow ones beat ten falls", "Hips hinging back", "Skipping the pad under the knees"]], "glutemachine": [["Lean the chest into the pad so the pelvis cannot tilt", "Push through the heel, toes relaxed", "Hold the last rep of each set for 3 s"], ["Lower back arching", "Standing leg locked straight", "Letting the stack drop between reps"]], "captain": [["Exhale as the knees rise: the ribs come down and the abs shorten", "Think 'bring the pelvis to the ribs', not 'lift the legs'", "Progress: bent knees, then straight legs, then a dumbbell between the feet"], ["Legs dropping fast", "Using a swing to start the rep", "Sliding down in the chair with shrugged shoulders"]], "bayesian": [["Stand far enough forward that the stack is lifted even at full stretch", "Keep the shoulder pulled back so the stretch stays in the biceps", "Last set: half reps from the bottom when full reps stop"], ["Stepping back toward the column mid-set", "Elbow travelling forward", "Wrist curling in"]], "slrdl": [["Reach the free heel toward the wall behind you: it keeps the hips square", "Grip the floor with the whole standing foot", "Slow is the point: 3 s down every rep"], ["Turning it into a toe-touch with a round back", "Free leg swinging out to the side", "Rushing to avoid the balance work"]]}); Object.assign(VQ,{"Knee Prep Circuit": "tibialis raise", "Leg Extension (90°–45°)": "leg extension", "Romanian Deadlift (barbell)": "romanian deadlift", "Split Squat": "split squat", "Assisted Deep Split Squat": "atg split squat", "Nordic Curl (assisted)": "nordic curl", "Glute Machine (single-leg)": "glute kickback machine", "Seated Calf Raise": "seated calf raise", "Captain’s Chair Leg Raise": "captains chair leg raise", "Bayesian Cable Curl": "bayesian curl", "Single-Leg DB Romanian Deadlift": "single leg rdl", "Trap-Bar Farmer’s Walk": "trap bar farmers walk"});
+const VCH=[['TylerPath','TylerPath'],['DeltaBolic','DeltaBolic']];
+const VALT=[['Sean Nalewanyj','Sean Nalewanyj shorts'],['Athlean-X','Athlean-X']];
+/* pinned direct Shorts links go here: VPIN['Exercise name']={TylerPath:'https://youtube.com/shorts/…',DeltaBolic:'…'} */
+const VPIN={};
+function videoLinks(name){
+  const q=VQ[name]; if(!q) return '';
+  const pin=VPIN[name]||{};
+  const a=(c,cls)=>`<a class="${cls}" href="${pin[c[0]]||('https://www.youtube.com/results?search_query='+encodeURIComponent(q+' form '+c[1]))}" target="_blank" rel="noopener">${c[0]}</a>`;
+  return `<div class="vidbox"><div class="vidh">Form videos: "${q} form"</div><div class="vidrow">${VCH.map(c=>a(c,'vidbtn')).join('')}</div><div class="vidalt">Nothing there? Try ${VALT.map(c=>a(c,'vidlnk')).join(' or ')}</div></div>`;
 }
-function lerpPose(a,b,t){
-  const o={};
-  for(const k in a){ o[k] = a[k] + (b[k]-a[k])*t; }
-  return o;
-}
-function easeS(t){ return .5 - .5*Math.cos(Math.PI*t); }
-
-function joints(p){
-  const pel=[p.px,p.py];
-  const td=dirv(p.torso);
-  const sh=[pel[0]+SEG.T*td[0], pel[1]-SEG.T*td[1]];
-  const hd=[sh[0]+(SEG.HEAD+5.5)*td[0], sh[1]-(SEG.HEAD+5.5)*td[1]];
-  function limb(root,a,bend,L1,L2){
-    const d1=dirv(a), mid=[root[0]+L1*d1[0], root[1]+L1*d1[1]];
-    const d2=dirv(a+bend), end=[mid[0]+L2*d2[0], mid[1]+L2*d2[1]];
-    return [mid,end];
-  }
-  const [lel,lha]=limb(sh,p.la,p.le,SEG.UA,SEG.FA);
-  const [rel,rha]=limb(sh,p.ra,p.re,SEG.UA,SEG.FA);
-  const [lkn,lan]=limb(pel,p.lh,-p.lk,SEG.TH,SEG.SH);
-  const [rkn,ran]=limb(pel,p.rh,-p.rk,SEG.TH,SEG.SH);
-  return {pel,sh,hd,lel,lha,rel,rha,lkn,lan,rkn,ran};
-}
-
-const CHALK='#4C8DFF', CHALK_FAR='rgba(76,141,255,.35)', PROP='#FF4B3E', PROP2='#FF8A80', BOARDLINE='rgba(255,75,62,.25)';
-
-function seg(g,a,b){ g.beginPath(); g.moveTo(a[0],a[1]); g.lineTo(b[0],b[1]); g.stroke(); }
-
-/* ---- athlete renderer: tapered muscle capsules, glow, ghosts ---- */
-function capsule(g,a,b,w1,w2,fill){
-  const dx=b[0]-a[0], dy=b[1]-a[1], L=Math.hypot(dx,dy)||1;
-  const nx=-dy/L, ny=dx/L;
-  g.beginPath();
-  g.moveTo(a[0]+nx*w1, a[1]+ny*w1);
-  g.lineTo(b[0]+nx*w2, b[1]+ny*w2);
-  g.arc(b[0],b[1],w2, Math.atan2(ny,nx), Math.atan2(-ny,-nx));
-  g.lineTo(a[0]-nx*w1, a[1]-ny*w1);
-  g.arc(a[0],a[1],w1, Math.atan2(-ny,-nx), Math.atan2(ny,nx));
-  g.closePath(); g.fillStyle=fill; g.fill();
-}
-
-function drawFigure(g,p,opt){
-  opt=opt||{};
-  const J=joints(p);
-  const plant = opt.plant!==false;
-  const ghost = !!opt.ghost;
-  const power = opt.power||0;
-  const cNear = ghost ? opt.ghostColor : CHALK;
-  const cFar  = ghost ? opt.ghostColor : CHALK_FAR;
-
-  g.save();
-  if(ghost){ g.globalAlpha = opt.ghostAlpha; }
-  else if(power>0.04 && !ghost){
-    g.shadowColor='rgba(255,75,62,'+(0.28+0.5*power)+')';
-    g.shadowBlur=4+13*power;
-  }
-
-  function foot(an,col){
-    const ty = plant ? Math.min(an[1]+9, GY-2) : an[1]+4;
-    capsule(g,an,[an[0]+11,ty],2.6,2.0,col);
-  }
-  // far side
-  capsule(g,J.sh,J.lel,3.6,2.7,cFar); capsule(g,J.lel,J.lha,2.7,1.9,cFar);
-  capsule(g,J.pel,J.lkn,4.4,3.1,cFar); capsule(g,J.lkn,J.lan,3.1,2.1,cFar); foot(J.lan,cFar);
-  // torso: broad shoulders tapering to hips + neck
-  capsule(g,J.pel,J.sh,4.8,7.6,cNear);
-  capsule(g,J.sh,J.hd,3.4,2.2,cNear);
-  // near side
-  capsule(g,J.pel,J.rkn,4.6,3.2,cNear); capsule(g,J.rkn,J.ran,3.2,2.2,cNear); foot(J.ran,cNear);
-  capsule(g,J.sh,J.rel,3.8,2.8,cNear); capsule(g,J.rel,J.rha,2.8,2.0,cNear);
-  // head
-  g.beginPath(); g.arc(J.hd[0],J.hd[1],SEG.HEAD,0,Math.PI*2);
-  g.fillStyle=cNear; g.fill();
-  g.restore();
-  return J;
-}
-
-/* ---------- prop helpers ---------- */
-function ground(g,scrollX){
-  g.strokeStyle=BOARDLINE; g.lineWidth=2;
-  seg(g,[0,GY+2],[CW,GY+2]);
-  g.save();
-  g.strokeStyle='rgba(190,215,200,.18)'; g.lineWidth=2; g.setLineDash([9,14]);
-  g.lineDashOffset = -(scrollX||0);
-  seg(g,[0,GY+9],[CW,GY+9]);
-  g.restore();
-}
-function plate(g,pt,r){
-  g.strokeStyle=PROP; g.lineWidth=3;
-  g.beginPath(); g.arc(pt[0],pt[1],r,0,Math.PI*2); g.stroke();
-  g.beginPath(); g.arc(pt[0],pt[1],1.6,0,Math.PI*2); g.fillStyle=PROP; g.fill();
-}
-function barbell(g,hand){ // side view: bar hint + plate at hand
-  g.strokeStyle=PROP; g.lineWidth=2.4;
-  seg(g,[hand[0]-13,hand[1]],[hand[0]+13,hand[1]]);
-  plate(g,hand,7.5);
-}
-function dumbbell(g,hand){
-  g.strokeStyle=PROP; g.lineWidth=3;
-  seg(g,[hand[0]-6,hand[1]],[hand[0]+6,hand[1]]);
-  g.lineWidth=6.5;
-  seg(g,[hand[0]-6,hand[1]-3.4],[hand[0]-6,hand[1]+3.4]);
-  seg(g,[hand[0]+6,hand[1]-3.4],[hand[0]+6,hand[1]+3.4]);
-}
-function benchRect(g,x,y,w,h){
-  g.strokeStyle=BOARDLINE; g.lineWidth=2.4;
-  g.strokeRect(x,y,w,h);
-  seg(g,[x+8,y+h],[x+8,GY]); seg(g,[x+w-8,y+h],[x+w-8,GY]);
-}
-function cable(g,from,to){
-  g.save(); g.strokeStyle=PROP2; g.lineWidth=2; g.setLineDash([5,4]);
-  seg(g,from,to); g.restore();
-  g.fillStyle=PROP2; g.beginPath(); g.arc(from[0],from[1],3,0,Math.PI*2); g.fill();
-}
-function sledBox(g,x,tall){
-  g.strokeStyle=PROP; g.lineWidth=3.4;
-  g.strokeRect(x, GY-20, 40, 16);
-  plate(g,[x+20,GY-12],5);
-  if(tall){ seg(g,[x+5,GY-20],[x+5,GY-94]); seg(g,[x+5,GY-94],[x+13,GY-94]); }
-}
-function mid(a,b){ return [(a[0]+b[0])/2,(a[1]+b[1])/2]; }
-
-/* =========================================================
-   ANIMATION LIBRARY  (each: frames[], dur s, props(g,J,p,t))
-   ========================================================= */
-const ANIMS = {
-
-sledPush:{ dur:.95, mode:'loop', scroll:-70,
-  frames:[
-    P({px:118,py:150,torso:48, la:98,le:8, ra:102,re:6, lh:40,lk:15, rh:-30,rk:55}),
-    P({px:118,py:153,torso:48, la:102,le:6, ra:98,re:8, lh:-30,lk:55, rh:40,rk:15})
-  ],
-  props(g,J){ sledBox(g,186,true); }
-},
-
-sledDrag:{ dur:1.1, mode:'loop', scroll:60,
-  frames:[
-    P({px:158,py:148,torso:-12, la:66,le:8, ra:62,re:10, lh:18,lk:18, rh:-14,rk:6}),
-    P({px:158,py:150,torso:-12, la:62,le:10, ra:66,re:8, lh:-14,lk:6, rh:18,rk:18})
-  ],
-  props(g,J){
-    sledBox(g,236,false);
-    g.save(); g.strokeStyle=PROP2; g.lineWidth=2;
-    seg(g, mid(J.lha,J.rha), [238,GY-14]); g.restore();
-  }
-},
-
-mbthrow:{ dur:1.5, mode:'pp',
-  frames:[
-    P({px:146,py:152,torso:24, la:-38,le:14, ra:-34,re:16, lh:26,lk:34, rh:14,rk:20}),
-    P({px:158,py:146,torso:-8, la:96,le:6, ra:100,re:4, lh:8,lk:10, rh:-6,rk:6})
-  ],
-  props(g,J){
-    const h=mid(J.lha,J.rha);
-    g.save(); g.strokeStyle=PROP; g.lineWidth=2.5;
-    g.beginPath(); g.arc(h[0]+9,h[1],7,0,Math.PI*2); g.stroke();
-    g.strokeStyle=PROP2; g.lineWidth=3;
-    seg(g,[252,GY-92],[252,GY]); g.restore();
-  }
-},
-
-goblet:{ dur:2.5, mode:'pp',
-  frames:[
-    P({px:158,py:146,torso:6, la:20,le:120, ra:24,re:116, lh:4,lk:6, rh:4,rk:6}),
-    P({px:152,py:170,torso:26, la:32,le:112, ra:36,re:108, lh:78,lk:100, rh:78,rk:100})
-  ],
-  props(g,J){ dumbbell(g, mid(J.lha,J.rha)); }
-},
-
-rdl:{ dur:2.7, mode:'pp',
-  frames:[
-    P({px:160,py:146,torso:4, la:2,le:0, ra:4,re:0, lh:3,lk:5, rh:3,rk:5}),
-    P({px:136,py:148,torso:66, la:-8,le:0, ra:-6,re:0, lh:22,lk:24, rh:22,rk:24})
-  ],
-  props(g,J){ barbell(g, mid(J.lha,J.rha)); }
-},
-
-trapbar:{ dur:2.5, mode:'pp',
-  frames:[
-    P({px:160,py:146,torso:5, la:3,le:0, ra:5,re:0, lh:4,lk:6, rh:4,rk:6}),
-    P({px:148,py:164,torso:45, la:4,le:0, ra:6,re:0, lh:48,lk:54, rh:48,rk:54})
-  ],
-  props(g,J){ const h=mid(J.lha,J.rha); barbell(g,h); g.strokeStyle=PROP; g.lineWidth=2; g.strokeRect(h[0]-11,h[1]-3,22,6); }
-},
-
-hamcurl:{ dur:2.1, mode:'pp',
-  frames:[
-    P({px:150,py:158,torso:-90, la:-60,le:10, ra:-55,re:8, lh:-92,lk:6, rh:-90,rk:4}),
-    P({px:150,py:158,torso:-90, la:-60,le:10, ra:-55,re:8, lh:-92,lk:108, rh:-90,rk:112})
-  ], plant:false,
-  props(g,J){ benchRect(g,86,166,120,8); }
-},
-
-stepup:{ dur:2.4, mode:'pp',
-  frames:[
-    P({px:152,py:152,torso:16, la:14,le:24, ra:26,re:40, lh:-12,lk:8, rh:84,rk:64}),
-    P({px:186,py:130,torso:6, la:6,le:12, ra:10,re:18, lh:-14,lk:46, rh:4,rk:6})
-  ],
-  props(g){ g.strokeStyle=PROP; g.lineWidth=3; g.strokeRect(176,184,36,16); }
-},
-
-calf:{ dur:1.7, mode:'pp',
-  frames:[
-    P({px:160,py:146,torso:2, la:3,le:4, ra:5,re:4, lh:1,lk:2, rh:1,rk:2}),
-    P({px:160,py:137,torso:2, la:3,le:4, ra:5,re:4, lh:1,lk:2, rh:1,rk:2})
-  ],
-  props(g,J){}
-},
-
-pullup:{ dur:2.6, mode:'pp',
-  frames:[
-    P({px:160,py:136,torso:2, la:176,le:2, ra:178,re:2, lh:4,lk:10, rh:3,rk:8}),
-    P({px:160,py:99,torso:5, la:28,le:142, ra:30,re:140, lh:6,lk:38, rh:5,rk:35})
-  ], plant:false,
-  props(g){
-    g.strokeStyle=BOARDLINE; g.lineWidth=3;
-    seg(g,[112,GY+2],[112,52]); seg(g,[224,GY+2],[224,52]);
-    g.strokeStyle=PROP; seg(g,[112,54],[224,54]);
-  }
-},
-
-deadhang:{ dur:3.4, mode:'pp',
-  frames:[
-    P({px:160,py:136,torso:1, la:176,le:2, ra:178,re:2, lh:2,lk:8, rh:2,rk:6}),
-    P({px:162,py:139,torso:3, la:174,le:3, ra:176,re:3, lh:4,lk:10, rh:3,rk:8})
-  ], plant:false,
-  props(g){
-    g.strokeStyle=BOARDLINE; g.lineWidth=3;
-    seg(g,[112,GY+2],[112,52]); seg(g,[224,GY+2],[224,52]);
-    g.strokeStyle=PROP; seg(g,[112,54],[224,54]);
-  }
-},
-
-latpull:{ dur:2.2, mode:'pp',
-  frames:[
-    P({px:150,py:171,torso:6, la:166,le:4, ra:170,re:4, lh:86,lk:84, rh:88,rk:86}),
-    P({px:150,py:171,torso:-4, la:24,le:126, ra:26,re:124, lh:86,lk:84, rh:88,rk:86})
-  ],
-  props(g,J){
-    benchRect(g,132,182,44,7);
-    const h=mid(J.lha,J.rha);
-    cable(g,[196,24],h);
-    g.strokeStyle=PROP; g.lineWidth=3; seg(g,[h[0]-16,h[1]],[h[0]+16,h[1]]);
-  }
-},
-
-row:{ dur:1.9, mode:'pp',
-  frames:[
-    P({px:140,py:170,torso:14, la:76,le:6, ra:80,re:4, lh:66,lk:24, rh:70,rk:26}),
-    P({px:140,py:170,torso:-6, la:-24,le:98, ra:-22,re:100, lh:66,lk:24, rh:70,rk:26})
-  ],
-  props(g,J){
-    g.strokeStyle=BOARDLINE; g.lineWidth=2.6; seg(g,[196,176],[204,GY+2]);
-    cable(g,[236,142], mid(J.lha,J.rha));
-    benchRect(g,124,182,36,7);
-  }
-},
-
-facepull:{ dur:1.7, mode:'pp',
-  frames:[
-    P({px:150,py:146,torso:4, la:110,le:5, ra:114,re:4, lh:6,lk:8, rh:2,rk:4}),
-    P({px:150,py:146,torso:2, la:88,le:112, ra:92,re:108, lh:6,lk:8, rh:2,rk:4})
-  ],
-  props(g,J){ cable(g,[250,92],J.rha); cable(g,[250,92],J.lha); }
-},
-
-reardelt:{ dur:1.9, mode:'pp',
-  frames:[
-    P({px:150,py:150,torso:62, la:22,le:5, ra:18,re:4, lh:12,lk:18, rh:12,rk:18}),
-    P({px:150,py:150,torso:62, la:-50,le:6, ra:-54,re:6, lh:12,lk:18, rh:12,rk:18})
-  ],
-  props(g,J){ dumbbell(g,J.lha); dumbbell(g,J.rha); }
-},
-
-curl:{ dur:1.6, mode:'pp',
-  frames:[
-    P({px:160,py:146,torso:2, la:6,le:8, ra:8,re:6, lh:2,lk:4, rh:2,rk:4}),
-    P({px:160,py:146,torso:2, la:6,le:126, ra:8,re:122, lh:2,lk:4, rh:2,rk:4})
-  ],
-  props(g,J){ dumbbell(g,J.lha); dumbbell(g,J.rha); }
-},
-
-bench:{ dur:2.1, mode:'pp',
-  frames:[
-    P({px:150,py:158,torso:-90, la:178,le:2, ra:181,re:2, lh:68,lk:60, rh:70,rk:62}),
-    P({px:150,py:158,torso:-90, la:33,le:143, ra:36,re:140, lh:68,lk:60, rh:70,rk:62})
-  ], plant:false,
-  props(g,J){ benchRect(g,84,166,116,7); barbell(g, mid(J.lha,J.rha)); }
-},
-
-ohp:{ dur:2.1, mode:'pp',
-  frames:[
-    P({px:152,py:171,torso:2, la:24,le:140, ra:28,re:136, lh:86,lk:84, rh:88,rk:86}),
-    P({px:152,py:171,torso:2, la:174,le:3, ra:177,re:2, lh:86,lk:84, rh:88,rk:86})
-  ],
-  props(g,J){
-    g.strokeStyle=BOARDLINE; g.lineWidth=2.6; seg(g,[138,120],[136,184]);
-    benchRect(g,132,182,44,7);
-    dumbbell(g,J.lha); dumbbell(g,J.rha);
-  }
-},
-
-lateral:{ dur:1.8, mode:'pp',
-  frames:[
-    P({px:160,py:146,torso:2, la:5,le:4, ra:7,re:4, lh:2,lk:4, rh:2,rk:4}),
-    P({px:160,py:146,torso:2, la:82,le:5, ra:88,re:5, lh:2,lk:4, rh:2,rk:4})
-  ],
-  props(g,J){ dumbbell(g,J.lha); dumbbell(g,J.rha); }
-},
-
-pushdown:{ dur:1.5, mode:'pp',
-  frames:[
-    P({px:150,py:146,torso:6, la:16,le:112, ra:20,re:108, lh:4,lk:6, rh:4,rk:6}),
-    P({px:150,py:146,torso:6, la:16,le:12, ra:20,re:10, lh:4,lk:6, rh:4,rk:6})
-  ],
-  props(g,J){ cable(g,[212,34], mid(J.lha,J.rha)); }
-},
-
-splitsquat:{ dur:2.3, mode:'pp',
-  frames:[
-    P({px:150,py:150,torso:8, la:10,le:14, ra:14,re:20, lh:32,lk:12, rh:-30,rk:30}),
-    P({px:150,py:174,torso:12, la:14,le:18, ra:18,re:24, lh:96,lk:103, rh:-27,rk:87})
-  ],
-  props(g,J){}
-},
-
-onearmrow:{ dur:1.7, mode:'pp',
-  frames:[
-    P({px:158,py:150,torso:58, la:64,le:8, ra:18,re:2, lh:14,lk:20, rh:14,rk:20}),
-    P({px:158,py:150,torso:58, la:64,le:8, ra:-18,re:106, lh:14,lk:20, rh:14,rk:20})
-  ],
-  props(g,J){ benchRect(g,206,148,44,7); dumbbell(g,J.rha); }
-},
-
-deadbug:{ dur:2.7, mode:'pp',
-  frames:[
-    P({px:150,py:186,torso:-90, la:-88,le:4, ra:178,re:4, lh:180,lk:92, rh:96,rk:5}),
-    P({px:150,py:186,torso:-90, la:178,le:4, ra:-88,re:4, lh:96,lk:5, rh:180,rk:92})
-  ], plant:false,
-  props(g,J){}
-},
-
-sideplank:{ dur:2.3, mode:'pp',
-  frames:[
-    P({px:150,py:180,torso:-90, la:8,le:92, ra:-24,re:66, lh:73,lk:2, rh:70,rk:2}),
-    P({px:150,py:172,torso:-88, la:8,le:96, ra:-24,re:66, lh:70,lk:2, rh:67,rk:2})
-  ], plant:false,
-  props(g,J){}
-},
-
-pallof:{ dur:1.9, mode:'pp',
-  frames:[
-    P({px:146,py:148,torso:3, la:28,le:114, ra:32,re:110, lh:8,lk:12, rh:8,rk:12}),
-    P({px:146,py:148,torso:3, la:86,le:8, ra:90,re:6, lh:8,lk:12, rh:8,rk:12})
-  ],
-  props(g,J){ cable(g,[252,118], mid(J.lha,J.rha)); }
-},
-
-carry:{ dur:.85, mode:'loop', scroll:-55,
-  frames:[
-    P({px:158,py:146,torso:3, la:3,le:2, ra:5,re:2, lh:22,lk:12, rh:-18,rk:30}),
-    P({px:158,py:148,torso:3, la:5,le:2, ra:3,re:2, lh:-18,lk:30, rh:22,rk:12})
-  ],
-  props(g,J){ dumbbell(g,J.lha); dumbbell(g,J.rha); }
-},
-
-legpress:{ dur:2.2, mode:'pp',
-  frames:[
-    P({px:136,py:168,torso:-42, la:-22,le:8, ra:-18,re:8, lh:106,lk:116, rh:102,rk:112}),
-    P({px:136,py:168,torso:-42, la:-22,le:8, ra:-18,re:8, lh:64,lk:12, rh:60,rk:10})
-  ], plant:false,
-  props(g,J){
-    g.save(); g.strokeStyle=PROP; g.lineWidth=3;
-    const f=mid(J.lan,J.ran);
-    seg(g,[f[0]+12,f[1]-26],[f[0]+22,f[1]+18]);
-    g.strokeStyle=PROP2; g.lineWidth=2;
-    g.strokeRect(96,176,52,8); g.restore();
-  }
-},
-
-chestpress:{ dur:1.9, mode:'pp',
-  frames:[
-    P({px:150,py:154,torso:0, la:78,le:98, ra:82,re:94, lh:84,lk:88, rh:86,rk:90}),
-    P({px:150,py:154,torso:0, la:88,le:6, ra:92,re:4, lh:84,lk:88, rh:86,rk:90})
-  ], plant:false,
-  props(g,J){
-    g.save(); g.strokeStyle=PROP2; g.lineWidth=2;
-    g.strokeRect(120,168,44,8);
-    seg(g,[132,168],[132,120]);
-    g.strokeStyle=PROP; g.lineWidth=3;
-    const h=mid(J.lha,J.rha);
-    seg(g,[h[0],h[1]-9],[h[0],h[1]+9]);
-    g.restore();
-  }
-},
-
-suitcase:{ dur:.85, mode:'loop', scroll:-55,
-  frames:[
-    P({px:158,py:146,torso:3, la:16,le:6, ra:4,re:2, lh:22,lk:12, rh:-18,rk:30}),
-    P({px:158,py:148,torso:3, la:18,le:6, ra:2,re:2, lh:-18,lk:30, rh:22,rk:12})
-  ],
-  props(g,J){ dumbbell(g,J.rha); }
-},
-
-slpress:{ dur:2.2, mode:'pp',
-  frames:[
-    P({px:136,py:168,torso:-42, la:-22,le:8, ra:-18,re:8, lh:104,lk:114, rh:106,rk:116}),
-    P({px:136,py:168,torso:-42, la:-22,le:8, ra:-18,re:8, lh:104,lk:114, rh:60,rk:10})
-  ], plant:false,
-  props(g,J){
-    g.save(); g.strokeStyle=PROP; g.lineWidth=3;
-    seg(g,[J.ran[0]+12,J.ran[1]-26],[J.ran[0]+22,J.ran[1]+18]);
-    g.strokeStyle=PROP2; g.lineWidth=2;
-    g.strokeRect(96,176,52,8); g.restore();
-  }
-},
-
-abductor:{ dur:2.0, mode:'pp',
-  frames:[
-    P({px:150,py:154,torso:-6, la:-30,le:10, ra:-26,re:10, lh:82,lk:92, rh:88,rk:96}),
-    P({px:150,py:154,torso:-6, la:-30,le:10, ra:-26,re:10, lh:70,lk:84, rh:100,rk:104})
-  ], plant:false,
-  props(g,J){
-    g.save(); g.strokeStyle=PROP2; g.lineWidth=2;
-    g.strokeRect(122,168,44,8);
-    g.strokeStyle=PROP; g.lineWidth=2.4;
-    seg(g,[J.rkn[0]+10,J.rkn[1]-4],[J.rkn[0]+17,J.rkn[1]]); seg(g,[J.rkn[0]+17,J.rkn[1]],[J.rkn[0]+10,J.rkn[1]+4]);
-    seg(g,[J.lkn[0]-10,J.lkn[1]-4],[J.lkn[0]-17,J.lkn[1]]); seg(g,[J.lkn[0]-17,J.lkn[1]],[J.lkn[0]-10,J.lkn[1]+4]);
-    g.restore();
-  }
-},
-
-adductor:{ dur:2.0, mode:'pp',
-  frames:[
-    P({px:150,py:154,torso:-6, la:-30,le:10, ra:-26,re:10, lh:68,lk:82, rh:102,rk:106}),
-    P({px:150,py:154,torso:-6, la:-30,le:10, ra:-26,re:10, lh:82,lk:92, rh:88,rk:96})
-  ], plant:false,
-  props(g,J){
-    g.save(); g.strokeStyle=PROP2; g.lineWidth=2;
-    g.strokeRect(122,168,44,8);
-    g.strokeStyle=PROP; g.lineWidth=2.4;
-    seg(g,[J.rkn[0]+17,J.rkn[1]-4],[J.rkn[0]+10,J.rkn[1]]); seg(g,[J.rkn[0]+10,J.rkn[1]],[J.rkn[0]+17,J.rkn[1]+4]);
-    seg(g,[J.lkn[0]-17,J.lkn[1]-4],[J.lkn[0]-10,J.lkn[1]]); seg(g,[J.lkn[0]-10,J.lkn[1]],[J.lkn[0]-17,J.lkn[1]+4]);
-    g.restore();
-  }
-},
-
-balance:{ dur:3.4, mode:'pp',
-  frames:[
-    P({px:158,py:146,torso:-2, la:38,le:8, ra:34,re:8, lh:2,lk:4, rh:62,rk:96}),
-    P({px:161,py:146,torso:3, la:44,le:6, ra:40,re:6, lh:1,lk:3, rh:66,rk:100})
-  ],
-  props(g,J){}
-},
-
-dips:{ dur:2.2, mode:'pp',
-  frames:[
-    P({px:150,py:118,torso:2, la:6,le:4, ra:8,re:2, lh:-24,lk:86, rh:-20,rk:82}),
-    P({px:150,py:140,torso:10, la:-8,le:92, ra:-6,re:96, lh:-24,lk:86, rh:-20,rk:82})
-  ], plant:false,
-  props(g,J){
-    g.save(); g.strokeStyle=PROP; g.lineWidth=3.5;
-    seg(g,[J.rha[0]-26,J.rha[1]],[J.rha[0]+30,J.rha[1]]);
-    g.strokeStyle=PROP2; g.lineWidth=2.5;
-    seg(g,[J.rha[0]-22,J.rha[1]],[J.rha[0]-22,GY]);
-    seg(g,[J.rha[0]+26,J.rha[1]],[J.rha[0]+26,GY]);
-    g.restore();
-  }
-},
-
-neck:{ dur:2.4, mode:'pp',
-  frames:[
-    P({px:150,py:192,torso:-88, la:14,le:8, ra:12,re:8, lh:64,lk:98, rh:60,rk:94}),
-    P({px:150,py:192,torso:-72, la:16,le:10, ra:14,re:10, lh:64,lk:98, rh:60,rk:94})
-  ], plant:false,
-  props(g,J){
-    g.save(); g.strokeStyle=PROP2; g.lineWidth=2;
-    seg(g,[86,GY],[236,GY]); g.restore();
-  }
-},
-
-lunge_stretch:{ dur:3.2, mode:'pp',
-  frames:[
-    P({px:150,py:174,torso:2, la:6,le:8, ra:8,re:8, lh:92,lk:92, rh:-35,rk:55}),
-    P({px:157,py:174,torso:6, la:8,le:10, ra:10,re:10, lh:96,lk:88, rh:-32,rk:58})
-  ],
-  props(g,J){}
-},
-
-backext:{ dur:2.4, mode:'pp', plant:false,
-  frames:[
-    P({px:168,py:150,torso:112, la:38,le:14, ra:42,re:12, lh:-38,lk:4, rh:-36,rk:4}),
-    P({px:168,py:150,torso:36, la:28,le:105, ra:32,re:100, lh:-38,lk:4, rh:-36,rk:4})
-  ],
-  props(g,J){
-    g.strokeStyle=BOARDLINE; g.lineWidth=5;
-    seg(g,[178,144],[128,196]);
-    g.lineWidth=3; seg(g,[122,176],[132,198]); seg(g,[150,172],[150,GY+2]);
-  }
-},
-
-ropepull:{ dur:1.25, mode:'pp',
-  frames:[
-    P({px:132,py:148,torso:22, la:74,le:8, ra:8,re:98, lh:14,lk:10, rh:-8,rk:14}),
-    P({px:132,py:148,torso:22, la:8,le:98, ra:74,re:8, lh:14,lk:10, rh:-8,rk:14})
-  ],
-  props(g,J){
-    sledBox(g,244,false);
-    const lead = J.lha[0]>J.rha[0]? J.lha : J.rha;
-    const trail = J.lha[0]>J.rha[0]? J.rha : J.lha;
-    g.save(); g.strokeStyle=PROP2; g.lineWidth=2.2;
-    seg(g, lead, [246,GY-14]);
-    seg(g, trail, lead);
-    g.restore();
-  }
-},
-
-bike:{ dur:2, mode:'custom',
-  draw(g,t){
-    ground(g,0);
-    const th = t*2*Math.PI*1.15;
-    const C=[168,181], r=12;
-    const hubR=[130,178], hubF=[214,178], wr=21;
-    // wheels + spokes
-    g.strokeStyle=BOARDLINE; g.lineWidth=2.6;
-    for(const hub of [hubR,hubF]){
-      g.beginPath(); g.arc(hub[0],hub[1],wr,0,Math.PI*2); g.stroke();
-      for(let i=0;i<3;i++){
-        const a=th*.8+i*Math.PI/1.5;
-        seg(g,hub,[hub[0]+wr*Math.cos(a), hub[1]+wr*Math.sin(a)]);
-      }
-    }
-    // frame
-    const seat=[147,146], bar=[203,138];
-    g.strokeStyle=PROP; g.lineWidth=3;
-    seg(g,seat,C); seg(g,C,hubR); seg(g,seat,[hubR[0],hubR[1]-4]);
-    seg(g,C,[bar[0]-6,bar[1]+16]); seg(g,[bar[0]-6,bar[1]+16],hubF); seg(g,[bar[0]-6,bar[1]+16],bar);
-    seg(g,[seat[0]-9,seat[1]],[seat[0]+7,seat[1]]);
-    // rider
-    const pel=[seat[0]+1,seat[1]-5];
-    const torso=34;
-    const sh=[pel[0]+SEG.T*Math.sin(torso*RD), pel[1]-SEG.T*Math.cos(torso*RD)];
-    const hd=[sh[0]+(SEG.HEAD+5.5)*Math.sin((torso-6)*RD), sh[1]-(SEG.HEAD+5.5)*Math.cos((torso-6)*RD)];
-    function ik(hip,tgt,bendSign){
-      let dx=tgt[0]-hip[0], dy=tgt[1]-hip[1];
-      let D=Math.hypot(dx,dy); const L=SEG.TH;
-      D=Math.min(D, L*2-.5);
-      const a=Math.acos(D/(2*L));
-      const base=Math.atan2(dx,dy);
-      const ka=base+bendSign*a;
-      return [hip[0]+L*Math.sin(ka), hip[1]+L*Math.cos(ka)];
-    }
-    const pedL=[C[0]+r*Math.cos(th), C[1]+r*Math.sin(th)];
-    const pedR=[C[0]+r*Math.cos(th+Math.PI), C[1]+r*Math.sin(th+Math.PI)];
-    // far leg
-    let kn=ik(pel,pedL,1);
-    capsule(g,pel,kn,4.4,3.1,CHALK_FAR); capsule(g,kn,pedL,3.1,2.1,CHALK_FAR); capsule(g,pedL,[pedL[0]+9,pedL[1]],2.4,1.9,CHALK_FAR);
-    // far arm
-    function ikArm(shp,tgt,bendSign){
-      let dx=tgt[0]-shp[0], dy=tgt[1]-shp[1];
-      let D=Math.hypot(dx,dy); const L=SEG.UA;
-      D=Math.min(D, L*2-.5);
-      const a=Math.acos(D/(2*L));
-      const base=Math.atan2(dx,dy);
-      const ea=base+bendSign*a;
-      return [shp[0]+L*Math.sin(ea), shp[1]+L*Math.cos(ea)];
-    }
-    let el=ikArm(sh,[bar[0]-2,bar[1]+2],-1);
-    capsule(g,sh,el,3.6,2.7,CHALK_FAR); capsule(g,el,[bar[0]-2,bar[1]+2],2.7,1.9,CHALK_FAR);
-    // torso/head/near limbs
-    capsule(g,pel,sh,4.8,7.2,CHALK);
-    capsule(g,sh,hd,3.2,2.2,CHALK);
-    g.beginPath(); g.arc(hd[0],hd[1],SEG.HEAD,0,Math.PI*2); g.fillStyle=CHALK; g.fill();
-    kn=ik(pel,pedR,1);
-    capsule(g,pel,kn,4.6,3.2,CHALK); capsule(g,kn,pedR,3.2,2.2,CHALK); capsule(g,pedR,[pedR[0]+9,pedR[1]],2.5,2.0,CHALK);
-    el=ikArm(sh,bar,-1);
-    capsule(g,sh,el,3.8,2.8,CHALK); capsule(g,el,bar,2.8,2.0,CHALK);
-  }
-},
-
-ropes:{ dur:.85, mode:'custom',
-  draw(g,t){
-    ground(g,0);
-    const u = easeS(Math.abs(((t*2)%2)-1)); // 0..1..0
-    const A=P({px:110,py:157,torso:16, la:118,le:12, ra:44,re:20, lh:22,lk:30, rh:16,rk:26});
-    const B=P({px:110,py:160,torso:18, la:44,le:20, ra:118,re:12, lh:24,lk:32, rh:18,rk:28});
-    const p=lerpPose(A,B,u);
-    const J=drawFigure(g,p,{power:0.55+0.45*u});
-    // waves
-    const anchor=[316,GY-6];
-    const ph = t*2*Math.PI*3;
-    for(const [hand,off] of [[J.lha,0],[J.rha,Math.PI]]){
-      g.strokeStyle=PROP; g.lineWidth=2.6;
-      g.beginPath();
-      for(let i=0;i<=26;i++){
-        const s=i/26;
-        const x=hand[0]+(anchor[0]-hand[0])*s;
-        const yBase=hand[1]+(anchor[1]-hand[1])*s;
-        const y=yBase + Math.sin(s*9 - ph + off)*16*(1-s)*(0.35+0.65*s);
-        if(i===0) g.moveTo(x,y); else g.lineTo(x,y);
-      }
-      g.stroke();
-    }
-  }
-}
-};
-
-/* runtime */
-let raf=null, animStart=0, currentAnim=null, animPaused=false, pausedAt=0;
 const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-function easeOutQuart(t){ return 1-Math.pow(1-t,4); }
-function hash01(i){ const x=Math.sin(i*127.1+311.7)*43758.5453; return x-Math.floor(x); }
-
-/* pose + effort(0..1) at time t — pure function, enables ghost trails */
-function poseAt(a,t){
-  const n=a.frames.length;
-  let fpos, effort;
-  if(a.mode==='loop'){
-    const cyc=(t/a.dur)%1;
-    fpos=cyc*n;
-    effort=0.4+0.2*Math.abs(Math.sin(cyc*Math.PI*2));
-  }else{
-    const cyc=(t/a.dur)%2;
-    let u;
-    if(cyc<1){ u=easeOutQuart(cyc); effort=Math.min(1, cyc*2.6)*(1-0.35*cyc); } // explosive concentric
-    else     { u=1-easeS(cyc-1);    effort=0.12; }                              // controlled negative
-    fpos=u*(n-1);
-  }
-  let i0,i1,ft;
-  if(a.mode==='pp'){ i0=Math.min(Math.floor(fpos),n-2); i1=i0+1; ft=fpos-i0; }
-  else { i0=Math.floor(fpos)%n; i1=(i0+1)%n; ft=easeS(fpos-Math.floor(fpos)); }
-  return {p:lerpPose(a.frames[i0],a.frames[i1],ft), effort};
-}
-
-function speedLines(g,t,scroll){
-  g.save();
-  const dir = scroll>0 ? 1 : -1, sp=Math.abs(scroll)*2.4+60;
-  for(let i=0;i<6;i++){
-    const h=hash01(i), y=52+h*118;
-    let x=((h*520 + t*sp) % (CW+90)) - 45;
-    if(dir>0) x=CW-x;
-    const len=20+h*26;
-    g.strokeStyle='rgba(242,237,226,'+(0.05+0.07*h)+')';
-    g.lineWidth=1.6;
-    seg(g,[x,y],[x+len*dir,y]);
-  }
-  g.restore();
-}
-function dustFX(g,t,J,scroll){
-  const dir = scroll>0 ? 1 : -1;
-  const f=1/0.85;
-  for(let k=0;k<4;k++){
-    const u=((t*f)+hash01(k)*0.9)%1;
-    const h=hash01(k+9);
-    const ax=(k%2? J.lan:J.ran)[0];
-    const x=ax - dir*(6+u*(16+12*h));
-    const y=GY-2 - u*(7+8*h);
-    g.fillStyle='rgba(242,237,226,'+((1-u)*0.30)+')';
-    g.beginPath(); g.arc(x,y,0.8+1.1*(1-u),0,Math.PI*2); g.fill();
-  }
-}
-
-function renderAnim(canvas, key, tOverride){
-  const a=ANIMS[key]; if(!a) return;
-  const g=canvas.getContext('2d');
-  const dpr=Math.min(window.devicePixelRatio||1,2);
-  if(canvas.width!==CW*dpr){ canvas.width=CW*dpr; canvas.height=CH*dpr; }
-  g.setTransform(dpr,0,0,dpr,0,0);
-  g.clearRect(0,0,CW,CH);
-  const t = tOverride!==undefined ? tOverride : ((performance.now()-animStart)/1000);
-  if(a.mode==='custom'){ a.draw(g, t/a.dur); return; }
-
-  const {p,effort}=poseAt(a,t);
-  const fx = !reduceMotion;
-
-  // power shake on hard effort / heavy travel
-  if(fx && (a.scroll || effort>0.55)){
-    const amp=(a.scroll?0.7:0)+(effort>0.55?(effort-0.55)*2.2:0);
-    g.save();
-    g.translate(Math.sin(t*53)*amp, Math.cos(t*47)*amp*0.6);
-  }
-
-  ground(g, a.scroll ? t*a.scroll : 0);
-  if(fx && a.scroll) speedLines(g,t,a.scroll);
-  if(a.props) a.props(g, joints(p), p, t);
-
-  // ghost motion trails
-  if(fx){
-    for(const [dt,al] of [[0.11,0.07],[0.055,0.13]]){
-      const gp=poseAt(a,Math.max(0,t-dt)).p;
-      drawFigure(g,gp,{plant:a.plant!==false, ghost:true,
-        ghostColor:'rgba(255,75,62,1)', ghostAlpha:al});
-    }
-  }
-
-  const J=drawFigure(g,p,{plant:a.plant!==false, power:effort});
-  if(fx && a.scroll) dustFX(g,t,J,a.scroll);
-  if(fx && (a.scroll || effort>0.55)) g.restore();
-}
-
-function startAnim(canvas,key){
-  stopAnim();
-  currentAnim={canvas,key};
-  animStart=performance.now(); animPaused=false;
-  if(reduceMotion){ animPaused=true; pausedAt=0; renderAnim(canvas,key,0); return; }
-  const loop=()=>{ renderAnim(canvas,key); raf=requestAnimationFrame(loop); };
-  raf=requestAnimationFrame(loop);
-}
-function stopAnim(){ if(raf){ cancelAnimationFrame(raf); raf=null; } currentAnim=null; }
-function togglePause(btn){
-  if(!currentAnim) return;
-  if(animPaused){
-    animStart=performance.now()-pausedAt*1000; animPaused=false;
-    const loop=()=>{ renderAnim(currentAnim.canvas,currentAnim.key); raf=requestAnimationFrame(loop); };
-    raf=requestAnimationFrame(loop);
-    btn.textContent='Pause';
-  }else{
-    pausedAt=(performance.now()-animStart)/1000;
-    if(raf){ cancelAnimationFrame(raf); raf=null; }
-    animPaused=true;
-    btn.textContent='Play';
-  }
-}
+function stopAnim(){}
 
 /* =========================================================
    PROGRAM DATA
    ========================================================= */
-ANIMS.hangraise=Object.assign({},ANIMS.dips);
 const CUES = {
 sledDrag:{c:["Face the sled, small backward steps, toes pointing at it","Push the floor away through your whole foot — feel the quads","Chest tall, arms long, steady rhythm — no yanking"],m:["Steps too big — turns it into a hamstring pull","Rising onto toes instead of loading the whole foot"]},
 sledPush:{c:["Low body angle, arms locked long on the posts","Drive the legs like pistons — hips do the work","Full-foot contact, push the ground behind you"],m:["Hips too high, back flat like a table — drop the chest","Choppy sprint steps — keep it powerful and smooth"]},
@@ -1158,32 +458,35 @@ lunge_stretch:{c:["Back knee down, tuck the pelvis under slightly","Squeeze the 
 function ex(name,anim,rx,sets,tags,note,mach,alts){ return {name,anim,rx,sets,tags:tags||[],note,mach:mach||'',alts:alts||[]}; }
 
 const DAYS = [
-{ id:1, title:"ACL Strength + VO\u2082 Sled", lab:"Sled \u00b7 VO\u2082max", time:"60\u201375 min",
+{ id:1, title:"ACL Strength + VO\u2082 Sled", lab:"Sled \u00b7 VO\u2082max", time:"80–95 min",
   warm:"<b>Warm-up (10\u201315 min):</b> your KAZ / knees-over-toes routine. Short on time? 5 min easy bike.",
   ex:[
+    ex("Knee Prep Circuit","balance","2 rounds: tibialis raise × 15–20 · Patrick step × 15 / leg · band walk × 12 each way",2,["knee"],"Six minutes before the leg work; helps ACL rehab. One round = all three back to back. Tibialis raise: back on a wall, heels out in front, lift the toes high, 1 s pause, 2–3 s down. Too easy: move the heels further out, then one leg, then hold a dumbbell between the feet seated. Patrick step: stand on a low step, slide the free heel forward to tap the floor, knee of the standing leg travels over the toes. Band walk: mini-band above the knees, half squat, sideways steps, knees pushed out.","Wall · low step · mini-band",[]),
     ex('Backward Sled Drag','sledDrag','4 \u00d7 (15 m drag + 15 m push) \u00b7 drag HARD, push easy \u00b7 rest 75 s',4,['sled','knee'],'Your #1 ACL builder and the perfect knee warm-up for the press. 65 kg: every set is 15 m backward drag (the work \u2014 short quick steps, effort 7\u20138) + 15 m push return (easy transport \u2014 never race it). The sled never needs turning around. If press quality drops later, lighten these \u2014 not the press.','Sled track \u00b7 65 kg'),
     ex('Single-Leg Leg Press','slpress','3 \u00d7 8\u201312 / leg \u00b7 injured leg first \u00b7 rest 90 s',3,['knee'],'The key strength lift. Injured leg sets weight and depth for both. Depth progression is criteria-based, not calendar-based: progress a notch only when there\u2019s no swelling, no instability, no next-day pain and reps look clean. Foot mid-plate or slightly high; whole foot pressing.','Technogym seated leg press'),
+    ex("Leg Extension (90°–45°)","slpress","3 × 10–12 / leg · injured leg first · rest 75 s",3,["knee"],"Isolated quad work; helps ACL rehab, because the quad is the muscle that lags most and presses let the hips help. One leg at a time. Work only between a 90° bend and about halfway up: do NOT straighten the knee fully under load. Slow 3 s lowering, moderate weight.","Leg extension machine",[]),
     ex('Lying / Seated Ham Curl','hamcurl','3 \u00d7 10\u201315 \u00b7 rest 90 s',3,['knee'],'The hamstring is the ACL\u2019s bodyguard \u2014 never skip it. Switch to single-leg once the L-R gap is known. \u27f7 Superset with calf raises \u2014 saves \u22484 min, nothing shared.','Hammer Strength seated leg curl'),
-    ex('Calf Raise (machine)','calf','3 \u00d7 12\u201320 \u00b7 rest 60 s',3,[],'Slow deep stretch at the bottom, pause at the top. Muay Thai ankles are built here.'),
-    ex("Hip Thrust","backext","3 \u00d7 8\u201312 \u00b7 rest 90 s",3,["knee"],"Glutes \u2014 the biggest gap in the plan, and knee-friendly: helps ACL rehab by loading the hip with almost no knee stress. Upper back on the bench, bar or pad over the hip crease, feet flat with shins vertical at the top, chin tucked. Drive through the heels, squeeze 1 s at the top, ribs down \u2014 no lower-back arch.","Hip thrust machine, or bench + barbell/dumbbell",[]),
+    ex("Romanian Deadlift (barbell)","rdl","3 × 8–10 · rest 2 min",3,["knee"],"Second hamstring exercise on a different pattern from the curl machine: the hamstrings work as hip extensors, at length. Helps ACL rehab. Knees soft and fixed, hips straight back, bar slides down the thighs to just below the knee, flat back. Start light and add 5 kg a week.","Barbell",["DB Romanian Deadlift"]),
+    ex('Single-Leg Calf Raise','calf','3 \u00d7 10\u201312 / leg \u00b7 injured leg first \u00b7 rest 60 s',3,['knee'],'One leg at a time so the healthy leg cannot take over \u2014 helps ACL rehab. Injured leg first, then match its reps on the other side. 1 s pause at the top, slow lowering to a full stretch. Logged separately from the old two-leg calf raise: its weights, graph and records are its own.','Calf raise machine',['Calf Raise (machine)']),
     ex('Hip Machine \u2014 push apart (abductor)','abductor','2 \u00d7 12\u201315 \u00b7 rest 60 s',2,['knee'],'Outer hip \u2014 stops the knee collapsing inward.'),
     ex('Hip Machine \u2014 squeeze together (adductor)','adductor','2 \u00d7 12\u201315 \u00b7 rest 60 s',2,['knee'],'Inner thigh \u2014 the other half of knee steering. Comfortable range only.'),
     ex('VO\u2082max Sled Shuttle','sledPush','4 \u00d7 3 min ON \u00b7 rest 3 min walk \u00b7 target 160\u2013172 bpm',4,['sled','knee'],'THE longevity engine \u2014 weekly, non-negotiable. Load: 35 kg (proven 2026-09-07 \u2014 four clean peaks). Pace is the throttle: build each round smoothly and FINISH at 160\u2013172 bpm; no minute-one sprint, no 180 hero surge. Sustained 177+ = too heavy/hard; under 155 = walk faster NOW. Recovery: below \u2248130 before the next round. Progress minutes (\u21924\u00d74) before weight.','Sled track \u00b7 35 kg',['Shadowboxing (VO2 rounds)'])
   ]},
-{ id:2, title:"Pull + Biceps + Abs", lab:"Pull \u00b7 Arms", time:"70\u201380 min",
+{ id:2, title:"Pull + Biceps + Abs", lab:"Pull \u00b7 Arms", time:"80–90 min",
   warm:"<b>Warm-up (5 min):</b> band pull-aparts, arm circles, easy bike.",
   ex:[
     ex('Lat Pulldown or Pull-ups','latpull','4 \u00d7 8\u201312 \u00b7 rest 90 s',4,[],'First, on fresh grip \u2014 that\u2019s the fix from the farmer\u2019s-walk lesson. Width lives here.','Lat pulldown station',['Pull-ups (neutral grip)']),
     ex('Machine / Chest-Supported Row','row','4 \u00d7 8\u201312 \u00b7 rest 90 s',4,[],'Chest glued to the pad, drive the elbows, squeeze a beat, slow stretch back.'),
+    ex("Incline DB Curl","curl","3 \u00d7 10\u201312 \u00b7 first curl, while fresh \u00b7 rest 75 s",3,[],"New biceps stimulus: the biceps is loaded in its stretched position \u2014 the strongest growth signal you were not using. Bench at ~60\u00b0, arms hang straight down, elbows stay BEHIND the body, 3 s lowering. Palms half-turned to start; any golfer\u2019s-elbow complaint \u2192 neutral grip. Weight is per hand.","Adjustable bench ~60\u00b0 + dumbbells",[]),
+    ex('Biceps Curls','curl','1 warm-up + 3 \u00d7 8\u201312 at ONE weight \u00b7 hammer grip \u00b7 rest 75 s',4,[],'Option B bump: 5 sets, first of two weekly slots. HAMMER GRIP (palms facing) is the default while the golfer\u2019s elbow settles \u2014 wrists dead straight, \u22642/10 elbow, slow negatives, skip failure sets. \u27f7 Superset option: alternate sets with the face pulls / lateral raises.','Dumbbells \u2014 hammer grip'),
+    ex("Bayesian Cable Curl","curl","3 × 12–15 · rest 60 s",3,[],"Third biceps exercise: the cable keeps tension on the muscle in its stretched position. Low pulley BEHIND you, step forward, arm starts behind the body, curl without the elbow drifting forward. One arm at a time or both. Last set: when full reps stop, add 4–6 half reps from the bottom.","Cable column · low pulley, single handle",[]),
     ex('Cable Face Pull','facepull','2 \u00d7 12\u201315 \u00b7 light \u00b7 rest 60 s',2,[],'Your rear-delt slot \u2014 chosen over the fly machines. Rope at face height, pull toward the eyes, elbows high and wide, thumbs back at the finish. Rear delts + posture medicine in one; elbow-friendly. If you load it heavy you\u2019ve ruined it.','Cable column \u00b7 rope attachment'),
     ex('Lateral Raise (light)','lateral','2 \u00d7 15\u201320 \u00b7 light \u00b7 rest 45\u201360 s',2,[],'V-taper add: second weekly delt touch \u2014 lateral delts are the #1 lever for the shoulder-to-waist ratio. Light and strict; Thursday stays the heavy slot. \u27f7 Superset with face pulls \u2014 they share nothing.','Machine lateral raise'),
-    ex('Biceps Curls','curl','4 \u00d7 10\u201312 \u00b7 hammer grip \u00b7 rest 60\u201375 s',4,[],'Option B bump: 5 sets, first of two weekly slots. HAMMER GRIP (palms facing) is the default while the golfer\u2019s elbow settles \u2014 wrists dead straight, \u22642/10 elbow, slow negatives, skip failure sets. \u27f7 Superset option: alternate sets with the face pulls / lateral raises.','Dumbbells \u2014 hammer grip'),
-    ex("Incline DB Curl","curl","3 \u00d7 10\u201312 \u00b7 light \u00b7 rest 60\u201375 s",3,[],"New biceps stimulus: the biceps is loaded in its stretched position \u2014 the strongest growth signal you were not using. Bench at ~60\u00b0, arms hang straight down, elbows stay BEHIND the body, 3 s lowering. Palms half-turned to start; any golfer\u2019s-elbow complaint \u2192 neutral grip. Weight is per hand.","Adjustable bench ~60\u00b0 + dumbbells",[]),
-    ex("Cable Crunch","deadbug","3 \u00d7 10\u201315 \u00b7 rest 60 s",3,[],"The six-pack builder: the only ab exercise you can load progressively, like a curl for the abs. Kneel, rope beside the head, curl the RIBS toward the pelvis \u2014 hips stay still. Top of the range on all sets \u2192 add a plate.","Cable column \u00b7 rope, high pulley",[]),
+    ex("Ab Crunch Machine","deadbug","4 \u00d7 10\u201315 \u00b7 rest 60 s",4,[],"The six-pack builder: loaded ab work you can add weight to, like a curl for the abs. Seat so the machine pivot lines up with the middle of your torso, feet behind the roller pads, chest on the pad. Curl the RIBS toward the hips, 1 s squeeze, slow return. Top of the range on all sets \u2192 add a plate.","Life Fitness abdominal machine",["Cable Crunch"]),
     ex("Easy Cardio Mix","bike","20\u201325 min \u00b7 any mix \u00b7 \u2764\ufe0f 118\u2013137 bpm",1,["knee"],"Zone 2 top-up after the lifting \u2014 these two 20-minute blocks replace the old Wednesday long session. 118\u2013137 bpm, full sentences. Incline walk, elliptical, bike or shadowboxing rounds.","",['Shadowboxing (cardio rounds)']),
     ex('Neck Curls','neck','2 \u00d7 15 front + 15 back',2,[],'Do these during sled or cardio cool-down \u2014 they cost zero extra time. Slow, bodyweight for 6\u20138 weeks.')
   ]},
-{ id:3, title:"Push + Triceps + Farmer", lab:"Push \u00b7 Arms", time:"75\u201385 min",
+{ id:3, title:"Push + Triceps + Farmer", lab:"Push \u00b7 Arms", time:"85–95 min",
   warm:"<b>Warm-up (5 min):</b> easy bike, shoulder circles.",
   ex:[
     ex('Machine Chest Press','chestpress','3 \u00d7 6\u201310 \u00b7 stop 1\u20132 reps shy \u00b7 rest 2 min',3,[],'Heaviest lift first, fresh. Trimmed to 3 sets \u2014 incline now carries the extra pressing volume.','Machine chest press'),
@@ -1193,20 +496,24 @@ const DAYS = [
     ex("Overhead Cable Triceps Extension","pushdown","3 \u00d7 10\u201315 \u00b7 rest 60\u201375 s",3,[],"Replaces the triceps press machine: overhead work loads the long head \u2014 the biggest part of the arm \u2014 in its stretch; dips already cover the pressing. Rope from a LOW pulley, face away, elbows by the ears and still, full stretch behind the head.","Cable column \u00b7 rope, low pulley",[]),
     ex("Cable Face Pull","facepull","2 \u00d7 15 \u00b7 light \u00b7 rest 45\u201360 s",2,[],"Second weekly rear-delt touch \u2014 shoulder width from behind and posture after all the pressing. Same strict form as Tuesday.","Cable column \u00b7 rope at face height",[]),
     ex('Lat Pulldown (Thu top-up)','latpull','2 \u00d7 10\u201312 \u00b7 rest 75 s',2,[],'V-taper add: second weekly back touch \u2014 width lever #2. Antagonist relief after all the pressing; moderate, crisp, no grinding.','Lat pulldown station',['Pull-ups (neutral, top-up)']),
-    ex('Farmer\u2019s Walk','carry','4 \u00d7 30 m \u00b7 heavy \u00b7 rest 90 s',4,[],'Still last \u2014 pressing needs no grip. Trimmed to 4 rounds to pay for the new arm work.'),
+    ex("Captain’s Chair Leg Raise","hangraise","3 × 10–15 · rest 60 s",3,[],"Abs, day two of four. Back against the pad, forearms on the rests, so grip is not the limit and the abs do the work. Bring the knees ABOVE hip height and roll the pelvis up off the pad at the top: without that roll it is only hip flexors. Lower 2–3 s, no swing. Too easy: straight legs, or a dumbbell between the feet.","Captain’s chair / vertical knee-raise station",["Hanging Leg Raises"]),
+    ex("Seated Calf Raise","calf","2 × 12–15 · rest 60 s",2,["knee"],"Bent-knee calf work trains the soleus, the deep calf muscle that helps hold the shin back and so supports the ACL. Pad on the lower thighs, full stretch at the bottom, 1 s pause at the top, slow lowering.","Seated calf raise machine",[]),
+    ex('Farmer\u2019s Walk','carry','4 \u00d7 30 m \u00b7 heavy \u00b7 rest 90 s',4,[],'Still last \u2014 pressing needs no grip. Trimmed to 4 rounds to pay for the new arm work.','Heaviest dumbbells or farmer handles',['Trap-Bar Farmer\u2019s Walk']),
     ex("Easy Cardio Mix","bike","20\u201325 min \u00b7 any mix \u00b7 \u2764\ufe0f 118\u2013137 bpm",1,["knee"],"Zone 2 top-up after the lifting \u2014 these two 20-minute blocks replace the old Wednesday long session. 118\u2013137 bpm, full sentences. Incline walk, elliptical, bike or shadowboxing rounds.","",['Shadowboxing (cardio rounds)']),
     ex('Neck Curls','neck','2 \u00d7 15 front + 15 back',2,[],'Do them during farmer\u2019s-walk rests \u2014 zero extra minutes.')
   ]},
-{ id:4, title:"Legs 2 + Fight Conditioning", lab:"Legs \u00b7 Engine", time:"80\u201390 min",
+{ id:4, title:"Legs 2 + Fight Conditioning", lab:"Legs \u00b7 Engine", time:"80–95 min",
   warm:"<b>Warm-up (5 min):</b> easy bike, light drags. <b>Morning knee check first:</b> swelling or stair pain \u2192 skip the press and sled, do the rest.",
   ex:[
-    ex('Single-Leg Balance','balance','3 \u00d7 30\u201360 s / side',3,['phys'],'First \u2014 precision work on completely fresh legs. Wobbling is the exercise working.'),
-    ex('Leg Press (two-leg)','slpress','2 \u00d7 8\u201312 \u00b7 CAP 90\u2013100 kg \u00b7 rest 90 s',2,['knee'],'Review upgrade: second weekly quad dose (LSI >90% quad strength is the #1 return-to-sport predictor). Moderate two-leg work \u2014 primes the combo rounds, never to failure.','Technogym seated leg press',['Step-Downs (physio OK first)']),
-    ex('Sled Combo Rounds','sledPush','5 \u00d7 (10 m drag + 10 m push) @ 70 kg \u00b7 rest 75\u201390 s',5,['sled','knee'],'Horsepower day: BOTH directions hard. All five rounds fast = earn a 6th; weight is the progression lever, push speed is the gauge, Saturday-morning knee is the veto.','Sled track \u00b7 70 kg'),
+    ex("Knee Prep Circuit","balance","2 rounds: tibialis raise × 15–20 · Patrick step × 15 / leg · band walk × 12 each way",2,["knee"],"Six minutes before the leg work; helps ACL rehab. One round = all three back to back. Tibialis raise: back on a wall, heels out in front, lift the toes high, 1 s pause, 2–3 s down. Too easy: move the heels further out, then one leg, then hold a dumbbell between the feet seated. Patrick step: stand on a low step, slide the free heel forward to tap the floor, knee of the standing leg travels over the toes. Band walk: mini-band above the knees, half squat, sideways steps, knees pushed out.","Wall · low step · mini-band",[]),
+    ex('Leg Press (two-leg)','slpress','2\u20133 \u00d7 8\u201312 \u00b7 rest 2 min',3,['knee'],'Review upgrade: second weekly quad dose (LSI >90% quad strength is the #1 return-to-sport predictor). Moderate two-leg work \u2014 primes the combo rounds, never to failure.','Technogym seated leg press',['Step-Downs (physio OK first)']),
+    ex('Sled Combo Rounds','sledPush','5 \u00d7 (10 m drag + 10 m push) \u00b7 rest 75\u201390 s',5,['sled','knee'],'Horsepower day: BOTH directions hard. All five rounds fast = earn a 6th; weight is the progression lever, push speed is the gauge, Saturday-morning knee is the veto.','Sled track \u00b7 70 kg'),
+    ex("Split Squat","lunge_stretch","3 × 8–10 / leg · injured leg first · rest 90 s",3,["knee"],"Single-leg strength with balance and knee control, which machines do not train; helps ACL rehab. Both feet on the floor, long stance, torso upright, front knee tracking over the toes, 3 s down until the back knee nearly touches. Bodyweight first, then dumbbells.","Open floor · dumbbells later",["Assisted Deep Split Squat"]),
     ex('Seated Leg Curl','hamcurl','2\u20133 \u00d7 10\u201315 \u00b7 rest 60\u201375 s',3,['knee'],'Review upgrade: hamstrings now 5\u20136 sets/week \u2014 the flagged L-R gap muscle. SINGLE-LEG from now on, injured leg first, same load both sides \u2014 this is the L-R gap measurement slot. \u27f7 Superset with balance work.','Hammer Strength seated leg curl'),
-    ex("Hip Thrust","backext","3 \u00d7 8\u201312 \u00b7 rest 90 s",3,["knee"],"Glutes \u2014 the biggest gap in the plan, and knee-friendly: helps ACL rehab by loading the hip with almost no knee stress. Upper back on the bench, bar or pad over the hip crease, feet flat with shins vertical at the top, chin tucked. Drive through the heels, squeeze 1 s at the top, ribs down \u2014 no lower-back arch. Option: back extension instead.","Hip thrust machine, or bench + barbell/dumbbell",['Back Extension (hip hinge)']),
+    ex("Nordic Curl (assisted)","hamcurl","2 × 5 · lowering only · rest 90 s",2,["knee"],"The best-supported exercise for hamstring strength and protection, and nothing like the curl machine. Kneel on a pad with the ankles hooked under something solid. Body straight from knees to head, lower as slowly as you can, catch yourself with the hands, push back up with the arms. Only the lowering counts.","Pad + ankle anchor (lat pulldown seat, loaded bar or a partner)",[]),
+    ex("Glute Machine (single-leg)","backext","3 × 10–12 / leg · injured leg first · rest 75 s",3,["knee"],"Your glute slot, since the gym has no hip thrust station. Chest on the pad, one foot on the plate, push straight back from the hip, squeeze 1 s, return slowly without the stack touching down. Lower back stays still: if it arches, the weight is too heavy. Take it close to failure.","Life Fitness glute machine",["Hip Thrust", "Back Extension (hip hinge)"]),
+    ex("Cable Crunch","deadbug","3 × 10–15 · rest 60 s",3,[],"Abs, day three of four: the second loaded session of the week. Kneel, rope beside the head, curl the ribs toward the pelvis, hips stay still. Add a plate when all sets reach 15.","Cable column · rope, high pulley",["Ab Crunch Machine"]),
     ex("Suitcase Carry","suitcase","3 \u00d7 20 m / side \u00b7 rest 60 s",3,[],"Replaces the Pallof press \u2014 same anti-rotation / anti-lean job, done walking. ONE heavy dumbbell or kettlebell, walk tall, shoulders level, no leaning away from the weight. Weight = the single implement.","One dumbbell / kettlebell",[]),
-    ex('Hanging Leg Raises','hangraise','3 \u00d7 10\u201312 \u00b7 rest 60\u201375 s',3,[],'V-taper add: the visible-abs slot \u2014 rectus + pelvic curl, zero knee cost, grip bonus. Bent knees until 2\u00d712 is clean, then straighten. The deficit reveals what these build.','Pull-up bar'),
     ex('Side Plank','sideplank','3 \u00d7 60 s / side',3,[],'Simple, fight-specific trunk strength. \u27f7 Superset with Pallof \u2014 both low-load, same corner of the gym.'),
     ex('Battle Ropes Finisher','ropes','8 \u00d7 30 s all-out \u00b7 rest 60 s \u00b7 \u2764\ufe0f spikes 150\u2013170',8,[],'Anaerobic fight engine \u2014 HR will spike to 150\u2013170 bpm and only partially recover in the 60 s; that incomplete recovery is the point. No target to hold \u2014 the effort is all-out arms, the HR just follows. Zero knee impact.','Battle ropes anchor',['Shadowboxing (finisher rounds)','Heavy Bag (hands only, physio OK first)'])
   ]},
@@ -1218,8 +525,8 @@ const DAYS = [
     ex("Push-ups","bench","3 \u00d7 max clean reps (1\u20132 in reserve) \u00b7 rest 75 s",3,[],"Hotel chest + triceps. Too easy past 20 reps? Feet on a bench, or 3 s lowering. Log the reps, leave the weight empty.","Floor",[]),
     ex("One-Arm DB Row","onearmrow","3 \u00d7 10\u201312 / side \u00b7 rest 60 s",3,[],"Knee and hand on a bench, flat back, pull the elbow to the hip, slow stretch down. Heaviest dumbbell the hotel has is fine \u2014 go close to failure.","Bench + dumbbell",[]),
     ex("DB Lateral Raise","lateral","3 \u00d7 15\u201320 \u00b7 rest 45\u201360 s",3,[],"Shoulder width, second weekly touch. Light, strict, stop at shoulder height; last set to failure. Weight per hand.","Dumbbells",[]),
-    ex("DB Curls","curl","4 \u00d7 10\u201312 \u00b7 rest 60 s",4,[],"Second (and last) biceps day of the week. Hammer grip, or incline curls if there is a bench. Close to failure \u2014 light hotel dumbbells only count if the sets are hard. Weight per hand.","Dumbbells",[]),
-    ex("DB Romanian Deadlift","rdl","3 \u00d7 10\u201312 \u00b7 rest 90 s",3,["knee"],"Hamstrings at length \u2014 helps ACL rehab, and replaces the second leg curl. Knees SOFT and fixed (10\u201315\u00b0), push the hips back, dumbbells slide down the thighs to mid-shin, flat back, squeeze glutes to stand. Slow 3 s lowering. Weight per hand.","Dumbbells",[]),
+    ex("DB Curls","curl","4 \u00d7 10\u201312, then 2 slow sets to failure \u00b7 rest 60 s",6,[],"Second (and last) biceps day of the week. Hammer grip, or incline curls if there is a bench. Close to failure \u2014 light hotel dumbbells only count if the sets are hard. Weight per hand.","Dumbbells",[]),
+    ex("Single-Leg DB Romanian Deadlift","rdl","3 × 8–10 / leg · injured leg first · rest 75 s",3,["knee"],"Hamstring and glute on one leg, plus hip and knee stability; helps ACL rehab. Stand on one leg with the knee soft, dumbbell in the opposite hand, hinge at the hip with the free leg reaching back, hips square to the floor, flat back. Fingertips on a wall if balance limits you.","One dumbbell",["DB Romanian Deadlift", "Cable Pull-Through"]),
     ex("Reverse Crunch","deadbug","3 \u00d7 12\u201315 \u00b7 rest 45\u201360 s",3,[],"Lower-ab slot. On the floor, knees bent, curl the PELVIS off the floor toward the ribs \u2014 no swinging. A pull-up bar in the gym \u2192 hanging leg raises instead.","Floor / mat",[]),
     ex("Glute Bridge Hold","backext","3 \u00d7 45\u201360 s \u00b7 rest 45 s",3,["knee"],"Hip endurance, hotel-friendly, knee-safe. On your back, feet flat, lift the hips until shoulders-hips-knees are one line and HOLD \u2014 glutes squeezed, ribs down. Too easy: one leg, or a dumbbell on the hips.","Floor / mat",[]),
     ex('Side Plank','sideplank','3 \u00d7 60 s / side',3,[],'Simple, fight-specific trunk strength. \u27f7 Superset with Pallof \u2014 both low-load, same corner of the gym.'),
@@ -1235,39 +542,63 @@ const DAYS = [
 ];
 /* current targets from the 2026-11-15 data review */
 const NOW={
- 'Single-Leg Leg Press':'75 kg \u00d7 10, build to 12',
- 'Lying / Seated Ham Curl':'ONE machine, ONE weight: 42 kg \u00d7 12 \u2014 add 2.5 kg only when 3 \u00d7 12 is clean',
- 'Calf Raise (machine)':'80 kg \u00d7 12\u201315',
- 'VO\u2082max Sled Shuttle':'45 kg \u2014 the fixed Monday anchor, every week',
- 'Lat Pulldown or Pull-ups':'4 sets now',
- 'Machine / Chest-Supported Row':'60 kg, 4 sets',
- 'Lateral Raise (light)':'35 kg',
- 'Biceps Curls':'48 kg \u00d7 10\u201312, 4 sets \u2014 biceps only Tue + Sat now so the elbow recovers',
- 'Machine Chest Press':'70 kg \u2014 build to 3 \u00d7 10 before adding',
- 'Incline DB Press':'24 kg per hand',
- 'Machine Lateral Raise':'40 kg \u2014 superset with the overhead rope extension',
- 'Dips':'+5 kg (dumbbell between the feet), 3 \u00d7 8\u201312',
- 'Farmer\u2019s Walk':'85 kg total',
- 'Leg Press (two-leg)':'CAP 90\u2013100 kg \u00d7 8\u201312. Never 15-rep sets, never above 100 \u2014 140+ \u00d7 15 is what irritated the knee',
- 'Seated Leg Curl':'single-leg, 40.5 kg \u00d7 10\u201312 \u2014 same weight every week until 3 \u00d7 12',
- 'Hip Machine \u2014 squeeze together (adductor)':'49.5 kg \u2014 reach 15 reps before adding',
- 'Suitcase Carry':'start ~30 kg',
- 'Hip Thrust':'start ~40 kg, add 5 kg when 3 \u00d7 12 is clean'
+ 'Backward Sled Drag':'100\u2013105 kg',
+ 'Single-Leg Leg Press':'90 kg \u00d7 12 last time; next 92.5\u201395 kg',
+ 'Leg Extension (90\u00b0\u201345\u00b0)':'start light: a weight for 12 clean reps per leg',
+ 'Lying / Seated Ham Curl':'82.5 kg \u00d7 12; add 2.5\u20135 kg a week at most',
+ 'Romanian Deadlift (barbell)':'start 50\u201360 kg \u00d7 8\u201310, add 5 kg a week',
+ 'VO\u2082max Sled Shuttle':'45 kg',
+ 'Hip Machine \u2014 squeeze together (adductor)':'57 kg: build from 8 to 12 reps before adding',
+ 'Pull-ups (neutral grip)':'bodyweight: 11, 10, 8 last time. Stop 1\u20132 reps before failure',
+ 'Machine / Chest-Supported Row':'60 kg \u00d7 8\u201310; build to 12',
+ 'Incline DB Curl':'10 kg \u00d7 10\u201312 (12 kg \u00d7 10 worked once)',
+ 'Biceps Curls':'54 kg \u00d7 8\u201312 for all three working sets. No jump to 61.5',
+ 'Bayesian Cable Curl':'a weight for 12\u201315 clean reps',
+ 'Cable Face Pull':'23.5 kg on Tuesday, lighter on Wednesday',
+ 'Lateral Raise (light)':'40 kg \u00d7 12\u201315',
+ 'Ab Crunch Machine':'4 sets now; add a plate when all reach 15',
+ 'Cable Crunch':'65 kg \u00d7 15 last time: add weight',
+ 'Machine Chest Press':'80 kg \u00d7 10; build to 12',
+ 'Incline DB Press':'25 kg \u00d7 12 done: next 27.5 kg',
+ 'Machine Lateral Raise':'40 kg \u00d7 12',
+ 'Dips':'90 kg total (+10 kg) \u00d7 10; build to 12',
+ 'Overhead Cable Triceps Extension':'17.5 kg \u00d7 14 last time: next 20 kg',
+ 'Farmer\u2019s Walk':'85 kg. Dumbbells maxed out? Pick the trap bar under Option',
+ 'Trap-Bar Farmer\u2019s Walk':'start 85\u201390 kg including the bar, add 5 kg a week',
+ 'Leg Press (two-leg)':'160 kg \u00d7 12 last time. Sets of 8\u201312 only; add 5\u201310 kg when the next morning is pain-free',
+ 'Sled Combo Rounds':'100\u2013110 kg',
+ 'Split Squat':'bodyweight first; add dumbbells when 3 \u00d7 10 is steady',
+ 'Seated Leg Curl':'73 kg \u00d7 11 last time; reach 3 \u00d7 12 before adding',
+ 'Glute Machine (single-leg)':'a weight for 12 hard reps per leg',
+ 'Hip Thrust':'40\u201350 kg: 20 kg is too light to do much',
+ 'DB Curls':'14\u201316 kg per hand (12 kg is too light)',
+ 'Suitcase Carry':'30 kg, build toward 40'
 };
 DAYS.forEach(d=>(d.ex||[]).forEach(e=>{ if(NOW[e.name]) e.note='\u25b6 NOW: '+NOW[e.name]+'. '+e.note; if(e.name==='Shadowboxing (cardio rounds)') e.need=1; }));
-DAYS[1].ex.find(e=>e.name==='Cable Face Pull').note='\u25b6 NOW: 23.5 kg. '+DAYS[1].ex.find(e=>e.name==='Cable Face Pull').note;
+(function(){
+  const sat=DAYS[5].ex, add=(n,arr)=>{ const e=sat.find(x=>x.name===n); if(e) e.alts=(e.alts||[]).concat(arr.filter(x=>!(e.alts||[]).includes(x))); };
+  add('Push-ups',['Cable Chest Press']);
+  add('One-Arm DB Row',['Pull-ups (neutral grip)']);
+  add('DB Lateral Raise',['Cable Lateral Raise']);
+  add('DB Curls',['Rope Hammer Curl']);
+  add('Reverse Crunch',['Hanging Leg Raises']);
+  add('Glute Bridge Hold',['Single-Leg Glute Bridge']);
+  add('Side Plank',['Suitcase Carry']);
+  add('Single-Leg Balance',['Single-Leg Balance (eyes closed)']);
+  add('Shadowboxing (cardio rounds)',['Incline Walk / Elliptical']);
+})();
 
 /* =========================================================
    STATE + STORAGE
    ========================================================= */
 /* v2 model: {v:2, chips:{d:{e:n}}, log:[{t,d,e,w}], lastW:{e:w}, xp, streak:{count,lastDay,best}, badges:{}} */
 let progress = null; // set via migrate() in loadProgress
-function baseModel(){ return {v:2, prog:4, week:null, chips:{}, log:[], lastW:{}, lastR:{}, machine:{}, days:{}, xp:0, lastBackup:0, streak:{count:0,lastDay:null,best:0}, badges:{}}; }
+function baseModel(){ return {v:2, prog:5, week:null, chips:{}, log:[], lastW:{}, lastR:{}, machine:{}, days:{}, xp:0, lastBackup:0, streak:{count:0,lastDay:null,best:0}, badges:{}}; }
 function migrate(p){
   const b=baseModel();
   if(p && p.v===2){
     const m=Object.assign(b, p);                      // fill any keys older v2 saves lack
-    if(p.prog!==4){ m.chips={}; m.alts={}; m.prog=4; }   // new weekly layout: old ticks/swaps point at the wrong slots
+    if(p.prog!==5){ m.chips={}; m.alts={}; m.order=null; m.prog=5; }   // new weekly layout: old ticks/swaps point at the wrong slots
     if(!Object.keys(m.days).length && m.log.length){  // backfill training days from log
       m.log.forEach(l=>{ const d=new Date(l.t); const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); m.days[k]=(m.days[k]||0)+1; });
     }
@@ -1282,7 +613,39 @@ function allNamesFor(exName){ return [exName].concat(EX_HISTORY_ALIASES[exName]|
 function weekKey(){ const d=new Date(); const off=(d.getDay()+6)%7; d.setDate(d.getDate()-off); return d.getFullYear()+'-W'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function resetWeekIfNeeded(){
   const wk=weekKey();
-  if(progress.week!==wk){ progress.chips={}; progress.week=wk; saveProgress(); }
+  if(progress.week!==wk){ progress.chips={}; progress.order=null; progress.week=wk; saveProgress(); }
+}
+/* this week's order: position 0..6 = Mon..Sun, value = which session is done that day */
+function dayOrder(){ const o=progress&&progress.order; return (Array.isArray(o)&&o.length===7&&o.slice().sort().join()==='0,1,2,3,4,5,6')?o:[0,1,2,3,4,5,6]; }
+function posOf(di){ const p=dayOrder().indexOf(di); return p<0?di:p; }
+function todayPos(){ return (new Date().getDay()+6)%7; }
+function todayDi(){ return dayOrder()[todayPos()]; }
+function openSwap(pre){
+  const old=document.getElementById('swapmodal'); if(old) old.remove();
+  const m=document.createElement('div'); m.id='swapmodal';
+  m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:160;display:flex;align-items:flex-end;justify-content:center';
+  let sel=(pre==null?-1:pre);
+  const draw=()=>{
+    const o=dayOrder(), moved=o.join()!=='0,1,2,3,4,5,6';
+    m.innerHTML='<div class="modalsheet"><div class="modalh">Move this week\u2019s days</div>'
+      +'<div class="statnote" style="margin:-6px 0 12px">Tap one day, then the day to swap it with. Applies to this week only; next Monday the normal order returns. Logged history is not affected.</div>'
+      +'<div class="swaplist">'+o.map((di,pos)=>'<button class="swaprow'+(pos===sel?' sel':'')+(pos===todayPos()?' today':'')+'" data-pos="'+pos+'"><span class="dnum">'+WD[pos]+'</span><span class="dtitle">'+DAYS[di].title+'</span></button>').join('')+'</div>'
+      +(moved?'<button class="ovwbtn" id="swapReset">Back to the normal order</button>':'')
+      +'<button class="ovwbtn" id="swapClose">Done</button></div>';
+    m.querySelectorAll('.swaprow').forEach(b=>b.addEventListener('click',()=>{
+      const pos=+b.dataset.pos;
+      if(sel<0){ sel=pos; draw(); return; }
+      if(sel===pos){ sel=-1; draw(); return; }
+      const o2=dayOrder().slice(), t=o2[sel]; o2[sel]=o2[pos]; o2[pos]=t;
+      progress.order=o2; saveProgress();
+      toast('<em>'+WDF[sel]+'</em> and <em>'+WDF[pos]+'</em> swapped for this week');
+      sel=-1; activeDay=todayDi(); renderHome(); draw();
+    }));
+    const r=document.getElementById('swapReset'); if(r) r.addEventListener('click',()=>{ progress.order=null; saveProgress(); sel=-1; activeDay=todayDi(); renderHome(); draw(); });
+    document.getElementById('swapClose').addEventListener('click',()=>m.remove());
+  };
+  m.addEventListener('click',e=>{ if(e.target===m) m.remove(); });
+  document.body.appendChild(m); draw();
 }
 function todayKey(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function daysBetween(a,b){ return Math.round((new Date(b)-new Date(a))/86400000); }
@@ -1547,15 +910,23 @@ function importProgress(){
   };
   inp.click();
 }
-let wakeLock=null;
-async function toggleWake(btn){
-  try{
-    if(wakeLock){ await wakeLock.release(); wakeLock=null; btn.classList.remove('on'); return; }
-    wakeLock=await navigator.wakeLock.request('screen');
-    wakeLock.addEventListener('release',()=>{ wakeLock=null; btn.classList.remove('on'); });
-    btn.classList.add('on');
-  }catch(e){ alert('Keep-awake not available here \u2014 works once installed on the home screen (iOS 16.4+).'); }
+let wakeLock=null, wakeWanted=false, wakeBtn=null;
+async function wakeAcquire(){
+  if(!('wakeLock' in navigator)) throw new Error('unsupported');
+  wakeLock=await navigator.wakeLock.request('screen');
+  wakeLock.addEventListener('release',()=>{ wakeLock=null; });   // the system drops it whenever the app is hidden
 }
+async function toggleWake(btn){
+  wakeBtn=btn;
+  if(wakeWanted){ wakeWanted=false; btn.classList.remove('on'); btn.textContent='Keep screen on'; try{ if(wakeLock) await wakeLock.release(); }catch(_){ } wakeLock=null; return; }
+  try{ await wakeAcquire(); wakeWanted=true; btn.classList.add('on'); btn.textContent='Screen stays on'; toast('Screen will stay on while the app is open'); }
+  catch(e){ toast('Keep-screen-on is not supported by this browser. On iPhone it needs iOS 16.4+, and iOS 18.4+ when opened from the home screen.'); }
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState!=='visible') return;
+  if(wakeWanted && !wakeLock) wakeAcquire().catch(()=>{});      // re-take it after switching apps or unlocking
+  if(typeof tickTimer==='function') tickTimer();
+});
 async function saveProgress(){
   try{
     if(HAS_LS) localStorage.setItem(SKEY, JSON.stringify(progress));
@@ -1837,7 +1208,7 @@ document.getElementById('backStats').addEventListener('click',()=>history.back()
 /* ---------- HOME ---------- */
 function dispTitle(t){ return String(t).replace(/\u2082/g,'<span class="sub2">2</span>'); }
 function renderHome(){
-  const ti=(new Date().getDay()+6)%7;
+  const tpos=todayPos(), ti=todayDi();
   const d=DAYS[ti], pct=dayPct(ti);
   const hd=document.getElementById('hmdate');
   if(hd) hd.textContent=new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
@@ -1848,7 +1219,8 @@ function renderHome(){
         <div class="tc-kick">Today</div>
         <div class="tc-title">Rest day</div>
         <div class="tc-meta">Walk, eat, sleep. Your streak is safe.</div>
-        <div class="tc-foot"><button class="tc-btn" data-day="${ti}">Open rest day</button></div></div>`;
+        <div class="tc-foot"><button class="tc-btn" data-day="${ti}">Open rest day</button></div>
+        <button class="tc-alt" id="tcSwap">Train today instead: move the rest day</button></div>`;
     } else {
       const C=2*Math.PI*24;
       tc.innerHTML=`<div class="todaycard">
@@ -1861,15 +1233,17 @@ function renderHome(){
         </div></div>`;
     }
     tc.querySelector('.tc-btn').addEventListener('click',()=>openDay(ti));
+    const sw=document.getElementById('tcSwap'); if(sw) sw.addEventListener('click',()=>openSwap(tpos));
   }
   const ws=document.getElementById('weekstrip');
   if(ws){
     ws.innerHTML='';
-    DAYS.forEach((dd,i)=>{
+    dayOrder().forEach((i,pos)=>{
+      const dd=DAYS[i];
       const b=document.createElement('button');
-      const isToday=i===ti, rec=dd.rest||/Recover/.test(dd.lab||''), p=dayPct(i);
+      const isToday=pos===tpos, rec=dd.rest||/Recover/.test(dd.lab||''), p=dayPct(i);
       b.className='daypill'+(rec?' rec':'')+(dd.rest?' rest':'')+(isToday?' today':'');
-      b.innerHTML=`<span class="dnum">${WD[i]}</span><span><div class="dtitle">${dd.title}</div><div class="dlab">${dd.rest?'Recovery':dd.time}</div></span><span class="dstat${p>=100?' full':''}">${dd.rest?'':p>=100?'Done':p>0?p+'%':''}</span>`;
+      b.innerHTML=`<span class="dnum">${WD[pos]}</span><span><div class="dtitle">${dd.title}</div><div class="dlab">${dd.rest?'Recovery':dd.time}</div></span><span class="dstat${p>=100?' full':''}">${dd.rest?'':p>=100?'Done':p>0?p+'%':''}</span>`;
       b.addEventListener('click',()=>openDay(i));
       ws.appendChild(b);
     });
@@ -1906,7 +1280,7 @@ function tagHtml(t){
 function renderDay(){
   const d=DAYS[activeDay];
   const nav=document.getElementById('daynav'), np=document.getElementById('daypctEl');
-  if(nav) nav.textContent=WDF[activeDay];
+  if(nav) nav.textContent=WDF[posOf(activeDay)];
   if(np) np.textContent=d.rest?'':dayPct(activeDay)+'%';
   if(d.rest){
     mainEl.innerHTML=`
@@ -1947,7 +1321,7 @@ function renderDay(){
     if(!rd.dataset.armed){ rd.dataset.armed='1'; rd.textContent='Tap again: clear the ticks, keep the history'; setTimeout(()=>{ if(rd.isConnected){ delete rd.dataset.armed; rd.textContent='Log this day again (new session)'; } },4000); return; }
     progress.chips[activeDay]={}; saveProgress();
     renderDay(); if(typeof renderHeat==='function') renderHeat(); if(typeof injectDayProgress==='function') injectDayProgress(activeDay);
-    toast('\u21bb <em>'+WDF[activeDay]+'</em> ready to log again \u00b7 history kept');
+    toast('\u21bb <em>'+WDF[posOf(activeDay)]+'</em> ready to log again \u00b7 history kept');
   });
 }
 /* ---- QUICK LOG: mark any exercise done today without opening its sheet ---- */
@@ -2108,6 +1482,7 @@ const DEFAULT_W = {
   'Single-Leg Leg Press':25,
   'Lying / Seated Ham Curl':30,
   'Calf Raise (machine)':50,
+  'Single-Leg Calf Raise':35,
   'Lat Pulldown or Pull-ups':55,
   'Machine / Chest-Supported Row':45,
   'Biceps Curls':10,
@@ -2133,9 +1508,17 @@ const DEFAULT_W = {
   'Farmer\u2019s Walk':24,
   'Hand-over-Hand Rope Sled Pull':35,
   'Pallof Press':12,
+  'Leg Extension (90°–45°)':20,
+  'Romanian Deadlift (barbell)':50,
+  'Bayesian Cable Curl':10,
+  'Seated Calf Raise':40,
+  'Glute Machine (single-leg)':30,
+  'Single-Leg DB Romanian Deadlift':12,
+  'Trap-Bar Farmer’s Walk':85,
   'Hip Thrust':40,
   'Incline DB Curl':8,
   'Cable Crunch':30,
+  'Ab Crunch Machine':30,
   'Overhead Cable Triceps Extension':20,
   'Suitcase Carry':30,
   'One-Arm DB Row':22,
@@ -2205,6 +1588,24 @@ function injectDayProgress(di){
 }
 /* ---------- ALTERNATIVES: optional swaps selectable from the exercise sheet ---------- */
 const ALTS={
+ 'DB Romanian Deadlift':{anim:'rdl',rx:'3 × 10–12 · rest 90 s',sets:3,mach:'Dumbbells',note:'Two-leg dumbbell version, for when there is no barbell or balance is the limit. Logged separately.'},
+ 'Hip Thrust':{anim:'backext',rx:'3 × 8–12 · rest 90 s',sets:3,mach:'Bench + barbell or heavy dumbbell',note:'Option for the glute machine. Upper back on a bench, bar over the hip crease, drive through the heels, squeeze 1 s.'},
+ 'Ab Crunch Machine':{anim:'deadbug',rx:'3 × 10–15 · rest 60 s',sets:3,mach:'Life Fitness abdominal machine',note:'Option for the cable crunch when the column is taken. Logged with the Tuesday machine history.'},
+ 'Assisted Deep Split Squat':{anim:'lunge_stretch',rx:'3 × 8 / leg · rest 90 s',sets:3,mach:'Front foot on a low plate or step · hand on a support',note:'The deeper version: build depth over weeks, not sessions. Front foot raised, hand on a rack, let the front knee travel well past the toes, back leg long. Stay in a pain-free range.'},
+ 'Trap-Bar Farmer’s Walk':{anim:'carry',rx:'4 × 30 m · heavy · rest 2 min',sets:4,mach:'Trap bar (use the high handles if it has them)',note:'The step up once the 40 kg dumbbells are maxed. The pickup is a deadlift: hinge, flat back, brace, stand. Walk out, set it down under control, turn around, pick it up again.'},
+ 'Cable Chest Press':{anim:'chestpress',rx:'3 × 10–12 · rest 75 s',sets:3,mach:'Cable tower · two handles at chest height',note:'Hotel option for push-ups when there is a cable tower.'},
+ 'Cable Lateral Raise':{anim:'lateral',rx:'3 × 12–15 / side · rest 45 s',sets:3,mach:'Cable tower · low pulley, one handle',note:'Hotel option for the dumbbell lateral raise.'},
+ 'Rope Hammer Curl':{anim:'curl',rx:'4 × 10–12 · rest 60 s',sets:4,mach:'Cable tower · low pulley, rope',note:'Hotel option for dumbbell curls. Second and last biceps day of the week.'},
+ 'Cable Pull-Through':{anim:'rdl',rx:'3 × 12–15 · rest 75 s',sets:3,mach:'Cable tower · low pulley, rope',note:'Hotel option for the Romanian deadlift: glutes and hamstrings, knees stay soft and still. Helps ACL rehab.'},
+ 'Hanging Leg Raises':{anim:'hangraise',rx:'3 × 10–12 · rest 60–75 s',sets:3,mach:'Pull-up bar',note:'Use it instead of the reverse crunch whenever there is a bar.'},
+ 'Single-Leg Glute Bridge':{anim:'backext',rx:'3 × 10–12 / side · rest 45 s',sets:3,mach:'Floor / mat',note:'Harder option for the bridge hold. Injured side first; helps ACL rehab.'},
+ 'Suitcase Carry':{anim:'suitcase',rx:'3 × 20 m / side · rest 60 s',sets:3,mach:'One dumbbell / kettlebell',note:'Option for the side plank when there is a heavy dumbbell and room to walk.'},
+ 'Single-Leg Balance (eyes closed)':{anim:'balance',rx:'3 × 30–45 s / side',sets:3,mach:'Floor, or a folded towel',note:'Harder balance option: eyes closed or standing on a folded towel. Helps ACL rehab.'},
+ 'Incline Walk / Elliptical':{anim:'bike',rx:'15–20 min · ❤️ 120–135 bpm',sets:1,mach:'Treadmill at 3–6% incline, or elliptical',note:'Option for the shadowboxing rounds when you want zero knee rotation.'},
+ 'Cable Crunch':{anim:'deadbug',rx:'3 × 10–15 · rest 60 s',sets:3,mach:'Cable column · rope, high pulley',
+   note:'Option for when the ab machine is taken. Kneel, rope beside the head, curl the ribs toward the pelvis, hips stay still. Logged separately from the machine.'},
+ 'Calf Raise (machine)':{anim:'calf',rx:'3 × 12–15 · two legs · rest 60 s',sets:3,mach:'Calf raise machine · both legs',
+   note:'The old two-leg version, kept as its own exercise with its own history (75–80 kg). Push evenly through both feet, pause at the top, slow lowering.'},
  'Back Extension (hip hinge)':{anim:'backext',rx:'3 × 10–15 · rest 60–75 s',sets:3,mach:'45° back extension',
    note:'The hip-hinge option for this slot: lower back, glutes and hamstrings at length, zero knee bend. Hinge from the hips, spine long, squeeze glutes to come up — never arch past neutral.'},
  'Step-Downs (physio OK first)':{anim:'stepup',rx:'3 × 8–10 / leg · slow · rest 75 s',sets:3,mach:'Low step or box (10–20 cm)',
@@ -2217,7 +1618,7 @@ const ALTS={
    note:'Same engine dose as the shuttle: build each round, finish 165–176, recover below ~132. Hands only. Footwork = shuffles and small weight shifts; NO pivoting on a planted foot, NO hopping, NO kicks or knees.'},
  'Shadowboxing (finisher rounds)':{anim:'ropes',rx:'5 × 2 min rounds · 1 min rest · rounds 3–5 at 160–175 bpm',sets:5,mach:'Open floor · hands only, no kicks',
    note:'Replaces ropes / bike sprints. Rounds 1–2 technical (jab-cross, slips, footwork), rounds 3–5 pace up and finish each at 160–175. Incomplete recovery is the point. Same knee rules: flat feet, no pivots, no hops.'},
- 'Pull-ups (neutral grip)':{anim:'latpull',rx:'3 × as many clean reps (1–2 in reserve) · rest 90 s',sets:3,mach:'Pull-up bar · PARALLEL handles (palms facing)',
+ 'Pull-ups (neutral grip)':{anim:'latpull',rx:'4 × 6–10 clean reps · stop 1–2 short of failure · rest 90 s',sets:4,mach:'Pull-up bar · PARALLEL handles (palms facing)',
    note:'Elbow-friendly lat anchor when the pulldown is busy or you prefer it. Chin over the bar, 2–3 s down to an engaged full hang, pause, repeat. Under 5 clean reps: finish each set with 3 slow negatives. 10+ clean: hold a DB between the feet. Log bodyweight (80) as the weight.'},
  'Pull-ups (neutral, top-up)':{anim:'latpull',rx:'2 × 6–10 clean · rest 75 s',sets:2,mach:'Pull-up bar · PARALLEL handles (palms facing)',
    note:'Thursday top-up on the bar instead of the pulldown. Moderate, crisp, nowhere near failure — two sets is the whole job.'},
@@ -2225,6 +1626,7 @@ const ALTS={
 const DETAILS={"Shadowboxing (VO2 rounds)": {"mach": "Open floor · hands only", "grip": "Loose fists, wraps optional, NO weighted gloves", "tempo": "3 min rounds · build each round · 1–3 min rest", "rest": "Below ~132 bpm before the next round", "sup": null, "busy": "—", "form": ["Stance: feet shoulder-width, knees soft, weight centred — both feet FLAT", "Footwork = shuffle steps and small shifts; never pivot hard on the planted foot, never hop", "Punches: jab, cross, hooks, uppercuts — rotate from hips and trunk, knee tracks over the toes", "Add slips, rolls and level changes (bend at hips AND knees, not knee-forward lunges)", "Minute 1 technical and easy, minute 2 working, minute 3 finishing at 165–176", "Sustained 177+ = ease off next round; under 160 = more volume and pace", "Any knee twinge on a turn = stop the turn pattern, keep punching square"], "mist": ["Pivoting on the ACL leg to throw a rear hook/cross", "Bouncing on the toes like a boxer — not yet, impact is physio-gated", "Kicks, knees, teeps — not until cleared", "Going all-out from the bell and dying by round 3"]}, "Shadowboxing (finisher rounds)": {"mach": "Open floor · hands only", "grip": "Loose fists, wraps optional, NO weighted gloves", "tempo": "2 min rounds · 1 min rest · 5 rounds", "rest": "60 s — deliberately incomplete", "sup": null, "busy": "—", "form": ["Rounds 1–2: technique — jab-cross, slips, footwork, 60–70% pace", "Rounds 3–5: combinations at pace, finish each round 160–175", "Flat feet, shuffle steps, no pivots, no hops — same knee rules as the VO2 version", "Breathe out sharply on every punch; it keeps the rhythm honest", "Shoulders down, hands return to guard every time — sloppy guard = tired, not fast", "Stand and shake out between rounds, don’t sit"], "mist": ["Pivoting hard on the planted foot", "Bouncing / hopping footwork", "Punching with locked elbows at full extension", "Letting round 5 become a jog"]}, "Pull-ups (neutral grip)": {"mach": "Pull-up bar · the two straight vertical handles (palms facing)", "grip": "Neutral, hands shoulder-width or closer — the elbow-friendliest pull", "tempo": "Pull 1 s · chin over · 2–3 s down · pause at the bottom", "rest": "90 s · anchor lift, never superset", "sup": null, "busy": "Bar taken → lat pulldown, same sets", "form": ["Engaged hang: arms long but shoulder blades slightly down — never a collapsed dead hang", "Pull the shoulder blades down FIRST, then elbows down and back toward the ribs", "Chest toward the handles, slight lean back; chin clears the bar", "Lower 2–3 s to the full engaged hang, brief pause, next rep — the pause kills swing", "Legs frozen: knees bent and ankles crossed, or straight and still", "Under 5 clean: add 3 slow negatives per set. 10+ clean: DB between the feet", "Only full reps count; half reps at both ends = set over"], "mist": ["Kipping / swinging", "Craning the neck to fake chin-over", "Shrugging to the ears at the top", "Dead collapsed hang at the bottom (shoulder + elbow strain)"]}, "Pull-ups (neutral, top-up)": {"mach": "Pull-up bar · parallel handles", "grip": "Neutral, palms facing", "tempo": "Same as the main pull-up", "rest": "75 s", "sup": null, "busy": "Bar taken → pulldown top-up 2×10–12", "form": ["Two moderate sets, 2–3 reps in reserve — it’s a top-up, not a test", "All main pull-up rules apply"], "mist": ["Turning the top-up into a max set"]}, "Backward Sled Drag": {"mach": "Sled track · 65 kg (frozen this cycle)", "grip": "Straps/handles at hip height, arms long", "tempo": "Short QUICK steps · no pauses mid-length", "rest": "Push sled back EASY = your rest · then go", "sup": null, "busy": "Track busy → do Single-Leg Leg Press first, come back", "form": ["Face the sled, chest tall-ish, hips down and back in a quarter squat", "Arms stay long — legs pull, arms just hold", "Short quick backward steps; quads burn, heel-to-toe rhythm", "15 m + 15 m per length with a snappy turnaround — reposition and GO", "Effort 7–8 on the drag; the push back is transport, conversational", "Hips popping up = too heavy · press quality after = your gauge"], "mist": ["Long slow strides — turns it into a walking leg press", "Leaning back hanging on the straps", "Racing the push-back — that's Friday's job"]}, "Single-Leg Leg Press": {"mach": "Technogym seated leg press", "grip": "Side handles, light grip", "tempo": "2 s down · brief pause · drive up strong", "rest": "90 s · injured leg FIRST every set", "sup": null, "busy": "Taken → swap order with ham curls, or drags first", "form": ["Foot MID-PLATE or slightly high · whole foot pressing · heel never lifts", "Knee tracks over the second toe — never caving inward", "Injured leg first — it sets weight AND depth for both legs", "Depth is criteria-based: progress a notch only with no swelling, no next-day pain, clean reps", "Push through mid-foot/heel, full control at the turn, no bouncing", "Stop 1–2 reps shy — NEVER to failure on this leg"], "mist": ["Foot low on the plate (knee-forward stress)", "Half-depth reps to claim more weight", "Healthy leg quietly taking over"]}, "Seated Leg Curl": {"mach": "Hammer Strength seated leg curl", "grip": "Handles light, chest/thigh pads snug", "tempo": "1 s curl · 1 s hold · 3 s return", "rest": "60–75 s · Mon = builder · Wed = SINGLE-LEG, measure L-R", "sup": "Calf raises (Mon) / balance work (Wed)", "busy": "Taken → calf raises first, return after", "form": ["Thigh pad locked — hips must not lift during the curl", "Curl heels fully under, hold 1 s", "3-second return to a full stretch, stack never slams", "Wednesday: one leg at a time, injured first, same weight both — log any rep gap", "Toes slightly pointed = more hamstring isolation", "Seated beats lying: hams work at longer length (more growth, more ACL-protective)"], "mist": ["Hips/butt rising = too heavy", "Dropping the negative fast — that's where growth lives", "Skipping the top stretch"]}, "Standing Calf Raise": {"mach": "Plate-loaded calf machine", "grip": "Shoulders under pads, hands on frame", "tempo": "1 s up · 2 s HOLD top · 3 s down · pause in stretch", "rest": "60 s", "sup": "Ham curls — nothing shared, saves ~4 min", "busy": "Taken → single-leg bodyweight raises on any step edge", "form": ["Balls of feet on the edge, heels free for full travel", "Press to full tiptoe — 2 s squeeze at the top", "Lower 3 s into a real stretch below the step, pause there", "Knees straight but never locked; no bouncing out of the stretch", "Full range beats weight — calves respond to the stretch"], "mist": ["Rubber-ball bounce reps", "Cutting the bottom stretch", "Bending knees to move more weight"]}, "Sled VO2 Shuttle": {"mach": "Sled track · 40 kg (frozen — next step is 4×4 min, not weight)", "grip": "Low handles push · straps drag", "tempo": "CONTINUOUS 3 min — build each minute", "rest": "3 min easy walk · below ~132 before next round", "sup": null, "busy": "Track busy → Assault bike 4×3 min, same HR targets", "form": ["One round = 3 min NONSTOP alternating push 15 m / drag 15 m, snappy turns", "Minute 1 deliberately easier than you want — build, don't sprint", "Finish each round 165–176 bpm (max 187) — hard but COMPOSED", "Sustained 177+ = ease off next round · under 160 = walk faster NOW", "Glance at the watch ~2:00 into each round, adjust immediately", "Recovery = keep walking easy; below ~132, then go again"], "mist": ["Minute-one sprint then fading", "Chasing 180+ every round — maximal ≠ optimal weekly dose", "Standing still between rounds"]}, "Lat Pulldown or Pull-ups": {"mach": "Lat pulldown station", "grip": "Wide OVERHAND, just outside shoulders", "tempo": "1 s pull · 1 s squeeze · 2–3 s up", "rest": "75–90 s · anchor lift — full rests, never superset", "sup": null, "busy": "Taken → start Chest-Supported Row, swap back after", "form": ["Lean back slightly (10–15°), chest up — keep that angle FIXED all set", "Pull the bar to the collarbone — LEAD WITH THE ELBOWS", "1 s lat squeeze at the bottom ('armpits closing')", "2–3 s up until arms fully long — let the lats stretch", "Shoulders stay down away from the ears", "Grip firm, not strangling — forearm death is an elbow flag"], "mist": ["Rocking the torso to heave", "Pulling behind the neck", "Half-reps skipping the top stretch"]}, "Chest-Supported Row": {"mach": "Life Fitness Row/Rear-Deltoid · ROW setting", "grip": "NEUTRAL handles (vertical pair, palms facing) — elbow-friendly", "tempo": "1 s pull · 1 s squeeze · 2–3 s return", "rest": "75–90 s · heavy pull — no superset", "sup": null, "busy": "Taken → Hammer Strength seated row, same rules · or 1-arm DB rows", "form": ["Seat height: handles meet MID-chest (log the number in ⚙)", "Chest GLUED to the pad all set — the pad is a lie detector", "Arms long at the start, shoulder blades sliding apart for the stretch", "Pull elbows straight back along the ribs until past the torso", "1 s pinch — 'hold a pencil between the shoulder blades'", "Slow full return, stack never slams"], "mist": ["Chest bouncing off the pad for rhythm", "Shrugging — traps steal", "Yanking with biceps, cutting the return"]}, "Cable Face Pull": {"mach": "Cable column · ROPE at face height", "grip": "Rope ends, thumbs toward you → thumbs BACK at finish", "tempo": "1 s pull · 1 s hold · 2–3 s return", "rest": "45–60 s · light forever — posture medicine", "sup": "Lateral raises ⟷ hammer curls (Tue light triple)", "busy": "Column busy → DB rear-delt raises chest-down on an incline bench", "form": ["Cable at face height or a touch above, one pace back, staggered stance", "Pull the rope toward your EYES — never the chest or neck", "Elbows high and WIDE at shoulder height as it arrives", "Rope splits — hands finish beside the ears, thumbs pointing behind you", "1 s squeeze behind the shoulders, slow return to a full stretch", "Leaning your bodyweight back to move it = halve the weight"], "mist": ["Elbows dropping → it becomes a row (the #1 killer)", "Loading it heavy, losing the rotation", "Lower-back sway"]}, "Lateral Raise (light)": {"mach": "Machine lateral raise · or 4–6 kg DBs", "grip": "Forearms on pads, light hands", "tempo": "1 s up · brief hold · 2–3 s down", "rest": "45–60 s (superset slot)", "sup": "Face pulls ⟷ curls (Tue triple)", "busy": "Machine taken → light DB laterals, strict", "form": ["Seat so shoulders align with the machine pivots", "Elbows out and UP to shoulder height — no higher, ever", "Lead with the elbows; hands are passengers", "15–20 strict reps — this slot is delt FREQUENCY, Thursday is the heavy one", "Shoulders pressed down, zero shrug creep"], "mist": ["Swinging above shoulder height", "Shrugging", "Going heavy in the light slot"]}, "Biceps Curls": {"mach": "Dumbbells · HAMMER GRIP (or cable rope) — elbow rule", "grip": "Palms facing each other, thumbs forward, wrists DEAD straight", "tempo": "1 s up · 1 s squeeze · 2–3 s down", "rest": "60–75 s (45 s inside supersets / pump work)", "sup": "Face pulls / neck curls fill the rests", "busy": "DBs gone → cable rope hammer curls, identical rules", "form": ["Elbows pinned to the ribs — hinges, not passengers", "Curl to just before forearm meets biceps, 1 s squeeze", "Lower 2–3 s ALL the way to straight arms — full stretch every rep", "Wrists never curl inward at the top (golfer's-elbow protection)", "Ribs down, glutes lightly tense = swing-proof", "≤2/10 elbow or the set ends · no failure sets while it heals", "Palms-up curls return after 4–6 silent-elbow weeks"], "mist": ["Torso rock / hip pop to start reps", "Half-reps at the bottom", "Palms-up grip too early"]}, "Machine Chest Press": {"mach": "Machine chest press · broken lately → DB flat bench 3×8–12 (~20–24 kg/hand)", "grip": "Full grip, wrists stacked over forearms", "tempo": "1–2 s press · no lockout snap · 2–3 s return", "rest": "2 min · heaviest lift, fully fresh — never superset", "sup": null, "busy": "Broken/taken → DB flat bench · or incline becomes anchor + dips +1–2 sets", "form": ["Seat: handles at mid-chest line (⚙ the number)", "Shoulder blades pinched back and DOWN into the pad before rep one", "Feet planted, butt stays down, slight arch fine", "Press to almost-straight — elbows never snap locked", "2–3 s return to a comfortable chest stretch", "Stop 1–2 shy of failure; last rep same speed as the first"], "mist": ["Shoulders rolling forward at lockout", "Bouncing out of the stretch", "Elbows flared to 90° — keep ~45–60°"]}, "Incline DB Press": {"mach": "Adjustable bench at ~30° (lowest incline notch) + dumbbells", "grip": "Full grip · hands may angle 10–20° inward — wrist-friendlier than a bar", "tempo": "1–2 s press · 2–3 s down", "rest": "90 s · 2 min when it's the anchor", "sup": null, "busy": "Benches/DBs taken → incline machine press, same sets · or dips first and return", "form": ["Bench ~30° — one or two notches above flat; log the hole number in ⚙", "Seat pad up one notch so you don't slide down", "Kick the DBs up from your knees; blades pinched back and DOWN, feet planted", "Press up and slightly back — DBs meet over the collarbone line", "Full stretch at the bottom WITHOUT shoulders rolling forward", "~16–20 kg per hand to start · 8–12 crisp · last rep same speed as the first", "Finish controlled: DBs to the knees or down to the sides — never overhead"], "mist": ["Bench too steep (45°+ = front delts steal)", "Butt lifting off the bench", "DBs drifting wide or clanging at the top", "Racing the negative"]}, "Incline Machine Press": {"mach": "Incline machine press (backup when DBs/benches unavailable)", "grip": "Full grip, wrists stacked", "tempo": "1–2 s press · 2–3 s down", "rest": "90 s", "sup": null, "busy": "—", "form": ["Backup for the DB slot — same sets, same rules", "Blades back and down, handles at upper-chest level", "Full stretch without shoulders rolling forward"], "mist": ["Butt lifting", "Top-half reps"]}, "Machine Lateral Raise": {"mach": "Machine lateral raise (Life Fitness)", "grip": "Forearms on pads, light hands", "tempo": "1 s up · hold · 2–3 s down", "rest": "60 s · ⟷ triceps press", "sup": "Triceps press — delts rest while triceps work", "busy": "Taken → DB laterals 8–10 kg strict", "form": ["Shoulders aligned with the pivots (seat height, ⚙ it)", "Elbows drive out and up to EXACTLY shoulder height", "Brief pause, 2–3 s lower with control", "12–20 reps — delts love volume; top-of-shoulder pinch = lighten", "Shoulders pressed down all set"], "mist": ["Above shoulder height", "Fast drops", "Ego loading"]}, "Dips": {"mach": "Dip bars · assisted machine if needed", "grip": "Bars shoulder-width, wrists straight", "tempo": "2 s down · drive up · no bounce", "rest": "90 s", "sup": null, "busy": "Bars taken → triceps press first, dips after", "form": ["Slight forward lean = chest+triceps share · upright = triceps bias", "Lower 2 s to upper arms ~parallel — deeper only if shoulders approve", "Drive up, stop just short of locked elbows", "Shoulders down away from ears, chest proud, legs quiet", "At 10–12 clean → add weight via belt, back to 5–8"], "mist": ["Too deep with shoulder pinch", "Bouncy top-half reps", "Elbows flaring wide"]}, "Triceps Press Machine": {"mach": "Triceps press machine", "grip": "NEUTRAL if available · else palms-down · NEVER palms-up (elbow)", "tempo": "1 s press · 1 s squeeze · 2–3 s return", "rest": "60–75 s · ⟷ lateral raises", "sup": "Lateral raises — nothing shared", "busy": "Taken → cable rope pushdowns, elbows pinned", "form": ["Back on the pad, elbows tracking beside the ribs", "Press to full extension, 1 s squeeze", "Slow return, elbows never wing out, wrists straight", "Last set to failure fine — the machine fails safely", "≤2/10 elbow, neutral grip preferred while healing"], "mist": ["Elbows winging (chest steals)", "Shrugging into the press", "Supinated grip"]}, "Lat Pulldown (Thu top-up)": {"mach": "Lat pulldown station", "grip": "Wide overhand — same as Tuesday", "tempo": "1 s pull · squeeze · 2–3 s up", "rest": "75 s", "sup": null, "busy": "Taken → chest-supported row 2×10–12 (same top-up job)", "form": ["V-taper slot: the second weekly back touch — width lever #2", "Moderate, crisp, zero grinding — 2 sets IS the whole job", "All Tuesday pulldown rules apply", "Enjoy how fresh pulling feels after the pressing"], "mist": ["Turning a top-up into a max session"]}, "Farmer's Walk": {"mach": "Heaviest DBs · current 36 kg per hand (88% BW — next stop 40s)", "grip": "Dead-center grip · no straps", "tempo": "Brisk controlled walk · snappy STEP-turns", "rest": "90 s · neck curls fill these", "sup": "Neck curls slot into the rests", "busy": "DBs gone → single-arm suitcase carries, swap hands per length", "form": ["Tall — ribs stacked over hips, shoulders down-back", "Brisk natural steps, eyes ahead, no waddle, no lean", "Turn at the ends WITH STEPS — never pivot-twist on a planted foot", "Grip fails first = the exercise working; set down with a flat back", "ACL-green: straight carries load the skeleton, no rotation, no impact"], "mist": ["Leaning to one side", "Spinning turns under load", "Death-marching slowly — brisk is the stimulus"]}, "Neck Curls": {"mach": "Bench edge / floor mat · BODYWEIGHT only", "grip": "—", "tempo": "2 s up · 2 s down · tongue on palate", "rest": "Filler — lives inside other rests", "sup": "Fills farmer's / curl rests", "busy": "—", "form": ["Front: face-up, head off the bench edge, chin tucks toward chest", "Back: face-down, head off the edge, lift only to NEUTRAL — never hyperextend", "Tongue pressed to the roof of the mouth (stabilizes deep flexors)", "15 reps each direction, 2 s per phase", "Bodyweight until 2×25 clean — no plates for weeks", "Pause if it pokes the desk-pain pattern; chin tucks stay the daily fix"], "mist": ["Fast nodding", "Hyperextension", "Loading early"]}, "Balance Series": {"mach": "Floor · barefoot if allowed", "grip": "—", "tempo": "30–60 s holds · quality over wobble time", "rest": "⟷ single-leg curls (Wed)", "sup": "Single-leg ham curls (Wed)", "busy": "—", "form": ["Single-leg stand, soft knee, hips level — injured leg first", "Progression ladder: eyes closed → head turns → cushion", "Wobbling-and-correcting IS the training", "Next stage = perturbation work — on the physio list", "This is ACL insurance: done fresh, never skipped for more lifting"], "mist": ["Locked knee", "Permanent hand support", "Camping on the easy level"]}, "Hip Abductor": {"mach": "Abductor machine (push out)", "grip": "Handles light, back FLAT on the pad", "tempo": "1 s out · 2 s HOLD · 3 s return · no stack-touch", "rest": "45–60 s · ⟷ adductor", "sup": "Adductor — machine pair", "busy": "Taken → side-lying leg raises / band walks", "form": ["Sit fully back, spine pinned the ENTIRE set", "Push out only as far as the pelvis stays dead still — that's true range", "2 s hold at full spread · 3 s return · plates never touch down", "Felt on the SIDE of hips/glutes — never the lower back", "Strict protocol replaced weight here — no progression race on a stability exercise"], "mist": ["Arching/leaning for fake range (the low-back leak)", "Fast pumping", "Chasing stack numbers"]}, "Hip Adductor": {"mach": "Adductor machine (squeeze in)", "grip": "Handles light, back flat", "tempo": "1 s in · 1 s hold · 3 s out", "rest": "45–60 s · ⟷ abductor", "sup": "Abductor", "busy": "Taken → short-lever Copenhagen holds if cleared", "form": ["Start at a comfortable stretch — not maximal spread", "Squeeze in smooth, 1 s hold, 3 s return", "Groin is strain-prone: never bounce the stretch", "Same pelvis-still rule as the abductor"], "mist": ["Starting too wide", "Slamming pads together", "Speed"]}, "Easy Cardio Mix": {"mach": "Any mix: bike / incline treadmill 3–6% / elliptical / rower / light sled loops 15–20 kg", "grip": "—", "tempo": "Continuous · nose-breathing · conversational", "rest": "None — that's the design", "sup": null, "busy": "All taken → brisk outdoor walk, same HR band", "form": ["HR 118–137 the whole time — glance at the Whoop occasionally", "Nose-breathing test: mouth opens = too fast", "Switch machines freely mid-session; minutes are what count", "Sled version: 15–20 kg continuous 10+10 loops — NEVER hard, never Friday-leaking", "Wed 40–50 min (60 when extending) · Tue 20 min", "This hour is goal #1: the base that raises Monday's ceiling"], "mist": ["Creeping to 145+ 'because it feels fine'", "Phone-scroll stops", "Cutting it short when the session runs late"]}, "Pallof Press": {"mach": "Cable column · chest height", "grip": "Both hands stacked on one handle", "tempo": "Press 1 s · HOLD 2–3 s · slow return", "rest": "⟷ side plank", "sup": "Side plank", "busy": "Column busy → half-kneeling variant elsewhere / plank block first", "form": ["Side-on to the cable, feet shoulder-width, soft knees", "Press straight out from the sternum — the cable tries to twist you", "HOLD 2–3 s resisting rotation — the trunk does the work", "Half-kneeling variant approved (inside knee down on a pad — ACL leg fine)", "Some hip/leg assist is normal; trunk must dominate", "Step closer or lighter beats leaning away"], "mist": ["Leaning away from the machine", "Rushed holds", "Feeling it only in the legs — widen stance, soften knees"]}, "Side Plank": {"mach": "Mat", "grip": "Elbow under shoulder", "tempo": "60 s holds · normal breathing", "rest": "⟷ Pallof", "sup": "Pallof press", "busy": "—", "form": ["Elbow directly under the shoulder, body one straight line", "Hips lifted and slightly forward — no sag, no pike", "Breathe normally — no breath-holding", "Progress: feet stacked → top arm reaching up", "Obliques + lateral hip = fight armor"], "mist": ["Hips sagging", "Chest rolling to the ceiling", "Held breath"]}, "Hanging Leg Raises": {"mach": "Pull-up bar", "grip": "Overhand, just outside shoulders", "tempo": "1 s up · brief hold · 2–3 s down · DEAD STOP", "rest": "60–75 s", "sup": null, "busy": "Bar taken → lying leg raises + reverse crunches on a bench", "form": ["Dead hang, shoulders slightly engaged — not shrugged, not dislocating", "Knees to chest AND curl the pelvis up — the curl IS the ab work", "Lower 2–3 s to a dead stop before every rep — no pendulum", "Swing starts = smaller, stricter, immediately", "Bent knees until 2×12 clean, then straight legs", "Grip + lat bonus feeds the V-taper free"], "mist": ["Kipping momentum", "Thigh-lifts with a hollow back, no pelvic curl", "Raced negatives"]}, "Battle Ropes": {"mach": "Battle ropes anchor", "grip": "Near the ends, thumbs on top, firm not strangled", "tempo": "8 × 30 s ON / 30 s off", "rest": "30 s — deliberately incomplete", "sup": null, "busy": "Taken → Assault bike sprints 8×20 s hard / 40 easy", "form": ["Quarter-squat athletic stance, hips back, chest up — HELD to the timer", "Half-step TOWARD the anchor for slack — tight ropes kill waves", "Power chain: legs pulse → hips → shoulders → arms (arms alone die at 15 s)", "Whip the DOWNSTROKE — waves must reach the anchor", "Elbows softly bent, fast hammer-swing drive", "Shoulders pressed down away from the ears (trap fix)", "Breathe with the slams; 150–170 bpm spikes = correct"], "mist": ["Standing tall, arm-flapping", "Shrugging into the neck", "Sitting between rounds — stand, shake, breathe"]}, "Leg Press (two-leg)": {"mach": "Technogym seated leg press · same machine, different job than Monday", "grip": "Side handles, light", "tempo": "2 s down · crisp drive up", "rest": "90 s · effort 6–7, NEVER grinding", "sup": null, "busy": "Taken → sled combo first, press after (acceptable one-off)", "form": ["Weight ≈ 1.6–1.8× Monday's single-leg number (~80–90 kg zone)", "Both feet even, mid-plate height, whole foot pressing", "Feel for healthy-side takeover — both legs push their full share", "2–3 quick moderate sets: a primer for the combo rounds, not the event", "8–12 crisp with 3 clearly in the tank"], "mist": ["Maxing the primer before the sled", "Uneven drive", "Lower foot placement than Monday's standard"]}, "Back Extension (hip hinge)": {"mach": "45\u00b0 back extension machine (or horizontal bench)", "grip": "Arms crossed on chest \u00b7 later: plate hugged to chest", "tempo": "2 s down \u00b7 1 s squeeze at top \u00b7 no bounce", "rest": "60\u201375 s \u00b7 ⟷ calf raises", "sup": "Calf raises", "busy": "Taken → DB Romanian deadlift 2\u00d710\u201312, 16\u201320 kg/hand, soft knees, hips back", "form": ["Pad just below the hip bones so the hips can fold freely", "Feet flat, knees soft and STILL \u2014 this is a hip hinge, not a knee bend", "Lower 2 s, spine long, until the hamstrings pull taut", "Come up by squeezing the glutes; stop at a straight line, NEVER arch past neutral", "Chin tucked, eyes down \u2014 no craning the neck", "Bodyweight until 3\u00d715 is crisp, then a 10 kg plate hugged to the chest", "Felt in hamstrings + glutes; the lower back works isometrically, never aches"], "mist": ["Hyperextending at the top (the #1 injury pattern on this machine)", "Bending the knees to shorten the hinge", "Fast bouncy reps"]}, "Sled Combo Rounds": {"mach": "Sled track · 85 kg (frozen this cycle)", "grip": "Straps for the drag · low handles for the push", "tempo": "10 m drag + 10 m push = 1 round · BOTH HARD", "rest": "75–90 s between rounds", "sup": null, "busy": "Track busy → leg press full 3 sets + ropes +2 rounds (one-off)", "form": ["Horsepower day: drag AND push both hard — unlike Monday's easy push-backs", "Drag: short quick steps, hips down-back, arms long", "Push: hips LOW, straight diagonal head-to-heel ~45°, long powerful strides", "Snappy drag→push transition — the turnaround is part of the round", "All five fast = earn round six · speed drop = enough today", "Saturday-morning knee = the veto on everything"], "mist": ["Hips rising mid-push (too heavy or done)", "Strolled transitions", "Adding weight mid-freeze — 85 holds"]}};
 DETAILS['Lying / Seated Ham Curl']=DETAILS['Seated Leg Curl'];
 DETAILS['Calf Raise (machine)']=DETAILS['Standing Calf Raise'];
+DETAILS['Single-Leg Calf Raise']=Object.assign({},DETAILS['Standing Calf Raise'],{rest:'60 s after both legs',form:['One foot on the platform, the other leg off or crossed behind','Injured leg first; it sets the reps for both sides','Rise as high as possible, pause 1 s','Lower 2\u20133 s to a full stretch','Knee stays almost straight and still \u2014 the ankle does the work'],mist:['Bouncing out of the bottom','Short range to move more weight','More reps on the healthy side']});
 DETAILS['VO\u2082max Sled Shuttle']=DETAILS['Sled VO2 Shuttle'];
 DETAILS['Machine / Chest-Supported Row']=DETAILS['Chest-Supported Row'];
 DETAILS['Single-Leg Balance']=DETAILS['Balance Series'];
@@ -2233,6 +1635,28 @@ DETAILS['Hip Machine \u2014 squeeze together (adductor)']=DETAILS['Hip Adductor'
 DETAILS['Farmer\u2019s Walk']=DETAILS["Farmer's Walk"];
 DETAILS['Battle Ropes Finisher']=DETAILS['Battle Ropes'];
 DETAILS['Continuous Easy Mix']=DETAILS['Easy Cardio Mix'];
+DETAILS["Knee Prep Circuit"]={"mach": "Wall · low step (10–15 cm) · mini-band", "grip": "—", "tempo": "Slow and strict: 1 s pause at the top of every rep", "rest": "None inside a round · 30 s between rounds", "sup": null, "busy": "No band → side-lying leg raise, 12 per side", "form": ["Tibialis raise: back and hips on a wall, heels 30–60 cm out, legs straight", "Lift the toes as high as they go, pause 1 s, lower 2–3 s", "Patrick step: stand on the step, free heel reaches forward to tap the floor", "Standing knee travels over the toes, heel stays down, hips level", "Band walk: band above the knees, half squat, 12 small steps each way", "Knees pushed out against the band the whole time"], "mist": ["Bouncing through short tibialis reps", "Standing heel lifting on the Patrick step", "Feet coming together and standing up tall on the band walk"]};
+DETAILS["Leg Extension (90°–45°)"]={"mach": "Leg extension machine · pad just above the ankle", "grip": "Hands on the side handles, hips pulled into the seat", "tempo": "1 s up · 1 s hold · 3 s down", "rest": "75 s", "sup": null, "busy": "Machine busy → Patrick steps, 3 × 15 per leg", "form": ["Back pad set so the knee lines up with the machine pivot", "One leg at a time, injured leg first", "Lift from a 90° bend to about halfway (45°) and stop there", "Hold 1 s, lower over 3 s", "Same reps on the other leg, never more"], "mist": ["Straightening the knee fully under load", "Kicking the weight up", "Hips lifting off the seat"]};
+DETAILS["Romanian Deadlift (barbell)"]={"mach": "Barbell, taken from a rack at mid-thigh height", "grip": "Overhand, just outside the legs", "tempo": "3 s down · 1 s up", "rest": "2 min", "sup": null, "busy": "No bar → dumbbell version (select it under Option)", "form": ["Feet hip-width, knees soft (10–15°) and fixed there", "Brace, then push the hips straight back", "Bar slides down the thighs to just below the knee", "Back flat, lats tight, bar touching the legs all the way", "Squeeze the glutes to stand; do not lean back"], "mist": ["Knees bending more on the way down", "Rounding the lower back", "Bar drifting away from the legs"]};
+DETAILS["Split Squat"]={"mach": "Open floor · dumbbells once bodyweight is steady", "grip": "Dumbbells at the sides, or hands on the hips", "tempo": "3 s down · 1 s up", "rest": "90 s", "sup": null, "busy": "—", "form": ["Long stance, feet hip-width apart for balance", "Torso upright, weight mostly on the front foot", "Lower straight down until the back knee nearly touches", "Front knee tracks over the second toe", "Drive up through the whole front foot", "Injured leg first; match the reps on the other side"], "mist": ["Front knee caving inward", "Pushing off the back leg", "Stance too short, heel lifting"]};
+DETAILS["Assisted Deep Split Squat"]={"mach": "Front foot on a plate or low step · one hand on a rack", "grip": "One hand holding a support", "tempo": "3 s down · 1 s pause · up", "rest": "90 s", "sup": null, "busy": "—", "form": ["Front foot raised 5–10 cm, back leg long", "Use the hand for balance, not to pull yourself up", "Let the front knee travel forward past the toes, heel down", "Go only as deep as stays pain-free; add depth over weeks", "Chest tall throughout"], "mist": ["Forcing depth through pain", "Front heel lifting", "Dropping fast into the bottom"]};
+DETAILS["Nordic Curl (assisted)"]={"mach": "Thick pad under the knees · ankles anchored", "grip": "Hands ready in front of the chest to catch", "tempo": "As slow as possible down (aim for 4–5 s) · push back up with the arms", "rest": "90 s", "sup": null, "busy": "No anchor → slow single-leg curl lowering on the machine", "form": ["Kneel tall, ankles locked under the anchor", "Hips forward: one straight line from knees to head", "Lean forward, fighting the fall for as long as you can", "Catch with the hands, push yourself back to the start", "Only 5 reps: quality over number"], "mist": ["Bending at the hips (sticking the bottom out)", "Dropping straight down", "Doing them when the hamstrings are already cramping"]};
+DETAILS["Glute Machine (single-leg)"]={"mach": "Life Fitness glute machine", "grip": "Hands on the handles, chest on the pad", "tempo": "1 s back · 1 s squeeze · 2–3 s return", "rest": "75 s after both legs", "sup": null, "busy": "Machine busy → hip thrust or back extension (under Option)", "form": ["Chest against the pad, standing knee slightly bent", "Working foot flat on the plate behind you", "Push straight back by driving the hip, not by arching", "Squeeze the glute 1 s at the end", "Return slowly; the stack never touches down", "Injured leg first, same reps both sides"], "mist": ["Arching the lower back to push further", "Kicking with momentum", "Rotating the hips open"]};
+DETAILS["Seated Calf Raise"]={"mach": "Seated calf raise machine", "grip": "Hands on the handles, pad on the lower thighs", "tempo": "1 s up · 1 s pause · 3 s down", "rest": "60 s", "sup": null, "busy": "No machine → dumbbell on the knee, seated, one leg at a time", "form": ["Balls of the feet on the platform, knees at 90°", "Lower to a full stretch", "Rise as high as possible, pause 1 s", "Lower over 3 s"], "mist": ["Bouncing", "Half range", "Pushing with the hands"]};
+DETAILS["Captain’s Chair Leg Raise"]={"mach": "Captain’s chair / vertical knee-raise station", "grip": "Forearms on the pads, hands on the grips, shoulders down", "tempo": "1–2 s up · 1 s squeeze · 2–3 s down", "rest": "60 s", "sup": null, "busy": "Station busy → hanging leg raises (under Option)", "form": ["Back flat against the pad, shoulders pressed down away from the ears", "Bring the knees up past hip height", "At the top, roll the pelvis up so the lower back peels off the pad", "Lower slowly until the legs are nearly straight", "No swinging: stop dead at the bottom of every rep"], "mist": ["Stopping at hip height with no pelvis roll (hip flexors only)", "Swinging the legs", "Shoulders shrugged up into the ears"]};
+DETAILS["Bayesian Cable Curl"]={"mach": "Cable column · low pulley, single handle", "grip": "Palm up or half-turned", "tempo": "1 s up · 3 s down", "rest": "60 s", "sup": null, "busy": "Column busy → incline dumbbell curl", "form": ["Face away from the column and step forward until the arm is pulled back behind you", "Slight forward lean, elbow starts behind the body", "Curl without the elbow moving forward", "Lower 3 s to a full stretch behind the body", "Both arms the same reps"], "mist": ["Elbow drifting forward", "Rotating the shoulder forward", "Too heavy to feel the stretch"]};
+DETAILS["Single-Leg DB Romanian Deadlift"]={"mach": "One dumbbell", "grip": "Dumbbell in the hand opposite the standing leg", "tempo": "3 s down · 1 s up", "rest": "75 s", "sup": null, "busy": "—", "form": ["Stand on one leg, knee soft and fixed", "Hinge at the hip while the free leg reaches straight back", "Hips stay square to the floor: no opening to the side", "Dumbbell travels down close to the standing shin", "Squeeze the glute to stand tall", "Fingertips on a wall if balance is the limit"], "mist": ["Hips rotating open", "Rounding the back to reach lower", "Standing knee locked or wobbling inward"]};
+DETAILS["Trap-Bar Farmer’s Walk"]={"mach": "Trap bar · high handles if available", "grip": "Neutral, crush the handles", "tempo": "Short quick steps", "rest": "2 min", "sup": null, "busy": "Bar taken → 40 kg dumbbells for 40 m", "form": ["Stand inside the bar, feet hip-width", "Pickup: hips back, flat back, brace, then stand", "Shoulders back and down, ribs down", "Walk with short quick steps", "Set it down the same way you picked it up, then turn around"], "mist": ["Rounded pickup", "Turning with the bar in the hands", "Long slow steps, leaning back"]};
+
+DETAILS["Cable Chest Press"]={"mach": "Cable tower · two handles, pulleys at chest height", "grip": "Neutral or palms down, wrists straight", "tempo": "1 s press · 2–3 s return", "rest": "75 s", "sup": null, "busy": "One side only → one-arm press, other hand on the hip", "form": ["Step forward into a staggered stance, cables behind you", "Handles beside the chest, elbows just below shoulder height", "Press forward and slightly together until the arms are almost straight", "Ribs down, no leaning into it", "Return slowly until the hands are level with the chest"], "mist": ["Shrugging", "Hands drifting behind the shoulders", "Using body lean to move the weight"]};
+DETAILS["Cable Lateral Raise"]={"mach": "Cable tower · low pulley, single handle", "grip": "Handle in the far hand, cable crossing in front of the body", "tempo": "1 s up · 2–3 s down", "rest": "45 s between sides", "sup": null, "busy": "No handle → hold the rope end or the cable ball", "form": ["Stand side-on to the tower, working arm on the far side", "Free hand holds the column, lean very slightly away", "Raise out to the side to shoulder height, elbow leading", "Lower slowly across the front of the thighs", "Same reps both sides"], "mist": ["Twisting toward the tower", "Shrugging", "Swinging"]};
+DETAILS["Rope Hammer Curl"]={"mach": "Cable tower · low pulley, rope", "grip": "Neutral, thumbs up, hands at the rope ends", "tempo": "1 s up · 3 s down", "rest": "60 s", "sup": null, "busy": "No rope → single handle, one arm at a time", "form": ["Stand a step back from the tower, soft knees", "Elbows pinned just in front of the ribs", "Curl until the hands reach the shoulders, spreading the rope", "Lower 3 s to straight arms", "Wrists stay in line with the forearms"], "mist": ["Elbows drifting forward", "Leaning back", "Letting the stack pull you forward"]};
+DETAILS["Cable Pull-Through"]={"mach": "Cable tower · low pulley, rope", "grip": "Both hands on the rope between the legs", "tempo": "2–3 s back · 1 s up · 1 s squeeze", "rest": "75 s", "sup": null, "busy": "—", "form": ["Face away from the tower, rope between the legs, walk forward until the cable is tight", "Feet a little wider than the hips, knees soft and fixed", "Push the hips straight back, flat back, arms long", "Drive the hips forward to stand tall, squeeze the glutes", "ACL note: the knee angle does not change, this is a hip movement"], "mist": ["Squatting it", "Pulling with the arms", "Leaning back at the top"]};
+DETAILS["Single-Leg Glute Bridge"]={"mach": "Floor / mat", "grip": "Arms on the floor beside you", "tempo": "1 s up · 1 s squeeze · 2 s down", "rest": "45 s", "sup": null, "busy": "—", "form": ["On your back, one foot flat, the other leg lifted in line with the thigh", "Drive through the heel until shoulder, hip and knee line up", "Hip bones stay level", "Lower under control until the hip just touches", "Injured side first; match the reps on the other side"], "mist": ["Pelvis dropping on the free side", "Arching the lower back", "Pushing through the toes"]};
+DETAILS['Single-Leg Balance (eyes closed)']=Object.assign({},DETAILS['Balance Series'],{mach:'Floor, or a folded towel'});
+DETAILS['Incline Walk / Elliptical']=Object.assign({},DETAILS['Easy Cardio Mix'],{mach:'Treadmill at 3–6% incline, or elliptical'});
+DETAILS['Backward Sled Drag'].mach='Sled track · straps'; DETAILS['Sled VO2 Shuttle'].mach='Sled track'; DETAILS['Sled Combo Rounds'].mach='Sled track'; DETAILS["Farmer's Walk"].mach='Heaviest dumbbells or farmer handles'; DETAILS['Machine Chest Press'].mach='Machine chest press (broken? flat dumbbell press, 3 × 8–12)';
+
 DETAILS['Side Plank'].sup='Hanging leg raises'; DETAILS['Side Plank'].rest='45\u201360 s between rounds';
 DETAILS["Hip Thrust"]={"mach": "Hip thrust machine, or bench + barbell / heavy dumbbell", "grip": "Hands steady the bar or pad over the hip crease", "tempo": "1 s up · 1 s squeeze · 2 s down", "rest": "90 s", "sup": null, "busy": "No machine or bar → single-leg glute bridge on the floor, or back extension", "form": ["Upper back (bottom of the shoulder blades) on the bench", "Feet flat, hip-width; at the top the shins are vertical", "Chin tucked, eyes forward — ribs down", "Drive through the heels until hips are level with shoulders and knees", "Squeeze the glutes 1 s at the top; no arching the lower back", "Lower under control; knee angle stays comfortable throughout"], "mist": ["Arching the lower back to get higher", "Feet too far away (hamstrings take over) or too close (quads)", "Pushing through the toes"]};
 DETAILS["Glute Bridge Hold"]={"mach": "Floor / mat", "grip": "Arms on the floor beside you", "tempo": "Hold 45–60 s", "rest": "45 s", "sup": null, "busy": "—", "form": ["On your back, knees bent, feet flat hip-width", "Lift the hips: shoulders, hips and knees in one line", "Squeeze the glutes, ribs down", "Breathe normally; hips do not sag", "Harder: one leg, or a dumbbell on the hips"], "mist": ["Arching the lower back", "Hips sagging as time goes on", "Pushing through the toes"]};
@@ -2240,6 +1664,7 @@ DETAILS["Step-Downs (physio OK first)"]={"mach": "Low step or box, 10–20 cm", 
 DETAILS["Heavy Bag (hands only, physio OK first)"]={"mach": "Heavy bag · gloves + wraps", "grip": "Wrapped, tight fist on impact", "tempo": "3 min rounds · 1 min rest", "rest": "1 min", "sup": null, "busy": "Bag busy → shadowboxing rounds", "form": ["Stance square-ish, both feet FLAT, knees soft", "Punches only: jab, cross, hooks, uppercuts", "Rotate from hips and trunk; the knee tracks over the toes", "Small shuffle steps to reposition — never pivot on a planted foot", "Technical first round, then build"], "mist": ["Pivoting hard on the planted foot", "Kicks or knees before clearance", "Hopping / bouncing"]};
 
 DETAILS["Incline DB Curl"]={"mach": "Adjustable bench ~60° + dumbbells", "grip": "Palms half-turned (or neutral if the elbow complains)", "tempo": "1 s up · 3 s down · full hang at the bottom", "rest": "60–75 s", "sup": null, "busy": "No bench → Bayesian cable curl: low pulley behind you, arm starts behind the body", "form": ["Bench at ~60°, head and shoulder blades on the pad", "Arms hang straight down — elbows stay BEHIND the torso the whole set", "Curl without the elbows drifting forward", "Lower 3 s to a full stretch; that stretch is the exercise", "Start light: 8–10 kg per hand"], "mist": ["Elbows swinging forward (turns it into a normal curl)", "Too heavy — shoulders roll forward", "Bouncing out of the bottom"]};
+DETAILS["Ab Crunch Machine"]={"mach":"Life Fitness abdominal machine","grip":"Hands light on the handles, chest against the upper pad","tempo":"1 s crunch \u00b7 1 s squeeze \u00b7 2\u20133 s return","rest":"60 s","sup":null,"busy":"Machine busy \u2192 cable crunch (select it under Option)","form":["Seat height: machine pivot level with the middle of your torso","Feet hooked behind the lower roller pads","Curl the ribs toward the hips \u2014 the spine rounds","Pause 1 s at the bottom, exhale hard","Return slowly to a full stretch, weight never rests","Add a plate when all sets reach 15"],"mist":["Pulling with the arms","Hinging at the hips with a straight back","Letting the stack drop on the way up"]};
 DETAILS["Cable Crunch"]={"mach": "Cable column · rope on the HIGH pulley", "grip": "Rope ends beside the ears, hands fixed there", "tempo": "1 s crunch · 1 s squeeze · 2–3 s up", "rest": "60 s", "sup": null, "busy": "Column busy → hanging leg raises or reverse crunches", "form": ["Kneel a step back from the column, hips over knees", "Hands stay glued beside the head — arms do not pull", "Round the spine: ribs travel toward the pelvis", "Hips stay still; if they sit back you are using hip flexors", "Exhale hard at the bottom, slow return to a full stretch", "Add a plate when all sets reach 15"], "mist": ["Sitting the hips back instead of curling the spine", "Pulling with the arms", "Too heavy, tiny range"]};
 DETAILS["Overhead Cable Triceps Extension"]={"mach": "Cable column · rope on the LOW pulley", "grip": "Rope, palms facing, hands behind the head", "tempo": "1 s up · 1 s lockout · 3 s stretch", "rest": "60–75 s", "sup": "Machine lateral raise ⟷ this (delts rest while triceps work)", "busy": "Column busy → one dumbbell overhead in both hands, same motion", "form": ["Face AWAY from the column, staggered stance, slight forward lean", "Elbows beside the ears, pointing forward — they do not move", "Extend to full lockout, split the rope at the top", "Lower slowly until the forearms touch the biceps — deep stretch", "Ribs down, no lower-back arch"], "mist": ["Elbows flaring wide", "Short range — skipping the stretch", "Arching the lower back"]};
 DETAILS["Suitcase Carry"]={"mach": "One heavy dumbbell or kettlebell", "grip": "One hand only, firm grip, wrist straight", "tempo": "Steady walk, 20 m per side", "rest": "60 s after both sides", "sup": null, "busy": "—", "form": ["Stand tall, weight in ONE hand at your side", "Shoulders level, ribs stacked over hips — do not lean away from the weight", "Short controlled steps, eyes forward", "Free arm relaxed, not flung out for balance", "Switch hands, walk back"], "mist": ["Leaning away from the weight", "Shrugging the loaded shoulder", "Rushing"]};
@@ -2265,8 +1690,12 @@ const LSI_HTML=`<div style="padding:4px 2px;font-size:13px;line-height:1.65;colo
 <b>NOT in this test:</b> any hopping, jumping, or landing. That is the professional half.
 </div>`;
 function altKey(di,ei){ return di+':'+ei; }
-function activeAlt(di,ei){ const k=altKey(di,ei); return (progress.alts&&progress.alts[k])||null; }
-function setActiveAlt(di,ei,name){ progress.alts=progress.alts||{}; if(name) progress.alts[altKey(di,ei)]=name; else delete progress.alts[altKey(di,ei)]; saveProgress(); }
+/* slots where the option is the default (pull-ups first); '-' = the user picked the base exercise */
+const DEF_ALT={};
+(function(){ const m=[[1,'Lat Pulldown or Pull-ups','Pull-ups (neutral grip)'],[2,'Lat Pulldown (Thu top-up)','Pull-ups (neutral, top-up)'],[5,'One-Arm DB Row','Pull-ups (neutral grip)']];
+  m.forEach(([di,n,a])=>{ const i=DAYS[di].ex.findIndex(e=>e.name===n); if(i>=0) DEF_ALT[di+':'+i]=a; }); })();
+function activeAlt(di,ei){ const k=altKey(di,ei), v=progress.alts&&progress.alts[k]; if(v==='-') return null; return v||DEF_ALT[k]||null; }
+function setActiveAlt(di,ei,name){ progress.alts=progress.alts||{}; const k=altKey(di,ei); if(name) progress.alts[k]=name; else if(DEF_ALT[k]) progress.alts[k]='-'; else delete progress.alts[k]; saveProgress(); }
 function effectiveEx(di,ei){
   const base=DAYS[di].ex[ei]; const a=activeAlt(di,ei);
   if(!a||!ALTS[a]) return base;
@@ -2278,7 +1707,7 @@ function openSheet(di,ei,push){
   if(gHoldInt){ clearInterval(gHoldInt); gHoldInt=null; }
   const e=effectiveEx(di,ei); sheetOpenFor=[di,ei]; activeDay=di;
   const nav=document.getElementById('exnav'), np=document.getElementById('expctEl');
-  if(nav) nav.textContent=WDF[di]+', '+(ei+1)+' of '+DAYS[di].ex.length;
+  if(nav) nav.textContent=WDF[posOf(di)]+', '+(ei+1)+' of '+DAYS[di].ex.length;
   if(np) np.textContent='';
   const cue=CUES[e.anim]||{c:[],m:[]};
   const workSec=workSecOf(e), sideEx=isSideEx(e);
@@ -2298,6 +1727,8 @@ function openSheet(di,ei,push){
     ${e.isAlt?`<div class="altnote">Logging as <b>${e.name}</b>. Weight, reps, setting and graph below belong to this exercise, not ${e.baseName}.</div>`:''}
     ${e.mach?`<div class="machlab">${e.mach}</div>`:''}
     <div class="rx">${e.rx}${e.tags.length?' &nbsp;·&nbsp; '+e.tags.map(t=>t==='sled'?'sled':t==='knee'?'knee-friendly':'clear w/ physio').join(' · '):''}</div>
+    ${NOW[e.name]?`<div class="nowline"><b>Target now</b>${NOW[e.name]}</div>`:''}
+    ${videoLinks(e.name)}
     ${(()=>{const d=DETAILS[e.name];if(!d)return e.note?`<p style="margin-top:10px;font-size:13px;color:var(--mist);line-height:1.5">${e.note}</p>`:'';
       return `
       ${d.sup?`<div class="supband">Superset: ${d.sup.replace(/⟷/g,'+').trim()}</div>`:''}
@@ -2309,7 +1740,8 @@ function openSheet(di,ei,push){
       </div>
       ${d.busy&&d.busy!=='—'?`<div class="busyline"><b>Machine busy?</b> ${d.busy}</div>`:''}
       <div class="cues"><h5>Form</h5><ul>${d.form.map(x=>`<li>${x}</li>`).join('')}</ul></div>
-      <div class="cues mist"><h5>Watch out for</h5><ul>${d.mist.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;})()}
+      ${(()=>{const a=ADV[FA_OF[e.name]]; return a?`<div class="cues adv"><h5>Advanced tips</h5><ul>${a[0].map(x=>`<li>${x}</li>`).join('')}</ul></div>`:'';})()}
+      <div class="cues mist"><h5>What to avoid</h5><ul>${d.mist.concat((ADV[FA_OF[e.name]]||[[],[]])[1]).filter((x,i,arr)=>arr.findIndex(y=>y.toLowerCase()===x.toLowerCase())===i).map(x=>`<li>${x}</li>`).join('')}</ul></div>`;})()}
     <div class="setlabel">Weight and reps</div>
     <div class="wrow">
       <button class="wbtn" id="wminus">−2.5</button>
@@ -2399,9 +1831,13 @@ function openSheet(di,ei,push){
     const hd=document.getElementById('holdDisp'), hs=document.getElementById('holdSub');
     let phase='idle', t0=0, side=1, s1=0, hit=false;
     const setIdle=()=>{ phase='idle'; hb.textContent='▶ Start'+(sideEx?' side '+side:''); hb.classList.remove('run'); hd.classList.remove('hit'); };
-    const finish=()=>{
-      clearInterval(gHoldInt); gHoldInt=null;
-      const secs=Math.max(1,Math.round((Date.now()-t0)/1000));
+    const HK='lg_hold';
+    const keep=()=>{ try{ localStorage.setItem(HK,JSON.stringify({di,ei,n:e.name,t0,side,s1})); }catch(_){ } };
+    const drop=()=>{ try{ localStorage.removeItem(HK); }catch(_){ } };
+    const finish=(auto)=>{
+      clearInterval(gHoldInt); gHoldInt=null; drop();
+      let secs=Math.max(1,Math.round((Date.now()-t0)/1000));
+      if(auto || (workSec>=120 && secs>workSec+15)) secs=workSec;   // a round ends at its length, even if the app was in the background
       if(sideEx && side===1){ s1=secs; side=2; setIdle(); hd.textContent='0:00'; hs.textContent='side 1: '+fmtHold(secs)+' \u00b7 switch, then start side 2'; return; }
       const logged=sideEx?Math.min(s1,secs):secs;
       hs.textContent='logged '+fmtHold(logged)+(sideEx?' (sides '+s1+' / '+secs+' s \u2014 shorter side counts)':'');
@@ -2411,24 +1847,34 @@ function openSheet(di,ei,push){
       if(cur<chipEls.length) chipEls[cur].click();
       else { onSetLogged(di, e.name, parseFloat(wi.value)||0, 0, logged); drawChart(e.name); renderHeat(); toast('Extra set logged \u00b7 '+fmtHold(logged)); }
     };
+    let r0=0;
+    const loop=()=>{
+      if(gHoldInt) clearInterval(gHoldInt);
+      gHoldInt=setInterval(()=>{
+        if(phase==='ready'){
+          const left=5-Math.floor((Date.now()-r0)/1000);
+          if(left>0){ hd.textContent=left; hs.textContent='get ready\u2026'; return; }
+          phase='run'; t0=r0+5000; keep(); beep(880,.15); if(navigator.vibrate) navigator.vibrate(80); hb.textContent='\u25a0 Stop & log';
+        }
+        const el=Math.floor((Date.now()-t0)/1000);
+        hd.textContent=fmt(workSec>=120?Math.min(el,workSec):el);
+        if(!hit) hs.textContent=(sideEx?'side '+side+' of 2 \u00b7 ':'')+'target '+fmtHold(workSec);
+        if(!hit && el>=workSec){
+          hit=true; hd.classList.add('hit'); beep(1320,.3); if(navigator.vibrate) navigator.vibrate([150,80,150]);
+          if(workSec>=120) finish(true); else hs.textContent='target hit \u2014 keep holding or stop';
+        }
+      },200);
+    };
+    // a timer that was running when the app was closed or reloaded picks up where it left off
+    try{ const h=JSON.parse(localStorage.getItem(HK)||'null');
+      if(h && h.di===di && h.ei===ei && h.n===e.name && Date.now()-h.t0<1800e3){ t0=h.t0; side=h.side||1; s1=h.s1||0; phase='run'; hit=false; hb.textContent='\u25a0 Stop & log'; hb.classList.add('run'); loop(); }
+      else if(h) drop();   // another exercise's timer, or one left running too long
+    }catch(_){ }
     hb.addEventListener('click',()=>{
       if(phase==='idle'){
         try{ gAudio=gAudio||new (window.AudioContext||window.webkitAudioContext)(); if(gAudio.state==='suspended') gAudio.resume(); }catch(_){}
-        phase='ready'; hit=false; const r0=Date.now(); hb.textContent='\u2715 Cancel'; hb.classList.add('run');
-        gHoldInt=setInterval(()=>{
-          if(phase==='ready'){
-            const left=5-Math.floor((Date.now()-r0)/1000);
-            if(left>0){ hd.textContent=left; hs.textContent='get ready\u2026'; return; }
-            phase='run'; t0=Date.now(); beep(880,.15); if(navigator.vibrate) navigator.vibrate(80); hb.textContent='\u25a0 Stop & log';
-          }
-          const el=Math.floor((Date.now()-t0)/1000);
-          hd.textContent=fmt(el);
-          if(!hit) hs.textContent=(sideEx?'side '+side+' of 2 \u00b7 ':'')+'target '+fmtHold(workSec);
-          if(!hit && el>=workSec){
-            hit=true; hd.classList.add('hit'); beep(1320,.3); if(navigator.vibrate) navigator.vibrate([150,80,150]);
-            if(workSec>=120) finish(); else hs.textContent='target hit \u2014 keep holding or stop';
-          }
-        },200);
+        phase='ready'; hit=false; r0=Date.now(); hb.textContent='\u2715 Cancel'; hb.classList.add('run');
+        loop();
       } else if(phase==='ready'){ clearInterval(gHoldInt); gHoldInt=null; setIdle(); hd.textContent='0:00'; hs.textContent='cancelled'; }
       else finish();
     });
@@ -2456,12 +1902,18 @@ function tickTimer(){
     setTimeout(()=>{ const p=document.getElementById('tpill'); if(p&&!gEnd) p.classList.remove('show','done'); const d=document.getElementById('tdisp'); if(d&&!gEnd){d.classList.add('idle');d.textContent='0:00';} },2500);
   }
 }
+function restoreTimers(){
+  try{ const g=+localStorage.getItem('lg_rest')||0; if(g>Date.now()){ gEnd=g; if(timerInt) clearInterval(timerInt); timerInt=setInterval(tickTimer,250); tickTimer(); } else localStorage.removeItem('lg_rest'); }catch(_){ }
+  try{ const h=JSON.parse(localStorage.getItem('lg_hold')||'null');
+    if(h && DAYS[h.di] && DAYS[h.di].ex && DAYS[h.di].ex[h.ei] && Date.now()-h.t0<1800e3){ openDay(h.di,true); openSheet(h.di,h.ei,true); } else if(h) localStorage.removeItem('lg_hold');
+  }catch(_){ }
+}
 function startTimer(sec){
-  gEnd=Date.now()+sec*1000;
+  gEnd=Date.now()+sec*1000; try{ localStorage.setItem('lg_rest',gEnd); }catch(_){ }
   if(timerInt) clearInterval(timerInt);
   timerInt=setInterval(tickTimer,250); tickTimer();
 }
-function stopTimer(){ gEnd=0; if(timerInt){clearInterval(timerInt);timerInt=null;} tickTimer(); }
+function stopTimer(){ gEnd=0; try{ localStorage.removeItem('lg_rest'); }catch(_){ } if(timerInt){clearInterval(timerInt);timerInt=null;} tickTimer(); }
 function fmtHold(s){ return s>=120 ? fmt(s) : s+' s'; }
 function fmtEntry(l){ return l.s ? ((l.w?l.w+'kg \u00b7 ':'')+fmtHold(l.s)) : l.w ? (l.w+'kg'+(l.r?'\u00d7'+l.r:'')) : (l.r ? l.r+' reps' : '\u2713'); }
 function workSecOf(e){
@@ -2490,7 +1942,9 @@ activeDay=(new Date().getDay()+6)%7;
 history.replaceState({s:'home'},'');
 loadProgress().then(()=>{
   resetWeekIfNeeded(); seedDemoIfEmpty();
+  activeDay=todayDi();
   renderHome(); updateGamebar(); renderHeat();
+  restoreTimers();
   const realLogs=progress.log.filter(l=>!l.demo).length;
   if(realLogs>10 && Date.now()-(progress.lastBackup||0) > 21*86400000){
     setTimeout(()=>toast('It\'s been a while — tap <em>⬇ Backup</em> to protect your training history.'),1600);
